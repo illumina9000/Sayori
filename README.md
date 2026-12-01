@@ -3,8 +3,8 @@
 
 **Sayori is a fork of [Yuri](https://github.com/unleg1t/Yuri), a clean OptiFine 1.8.9-based Minecraft hacked client, rebranded around Sayori with a new Liquid Glass UI, 30+ extra modules, and a heavily upgraded Bed Wars toolkit.**
 
-<img width="400" src="screenshots/demo_screenshot.png"> <img width="400" src="screenshots/demo_screenshot2.png">
-<img width="400" src="screenshots/demo_screenshot3.png">
+<img width="400" src="readme-images/demo_screenshot.png"> <img width="400" src="readme-images/demo_screenshot2.png">
+<img width="400" src="readme-images/demo_screenshot3.png">
 
 ---
 
