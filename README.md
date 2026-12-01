@@ -8,6 +8,16 @@
 
 ---
 
+## Download & Play (Windows)
+
+1. Go to the [latest release](https://github.com/illumina9000/Sayori/releases/latest) and download **Sayori-windows.zip**.
+2. Extract the zip anywhere.
+3. Double-click **launch.bat**.
+
+Java is bundled, so there is nothing else to install. Log in to your account from the in-game Account Manager.
+
+---
+
 ## What's new in Sayori
 
 | Area | Details |
@@ -32,14 +42,6 @@
 | Render | Anti Debuff, Arrows, Bed Plates, Explosions, Fullbright, Health, Indicators, Item ESP, ModuleList, Notify, Projectiles, Prop Hunt, Search, Spawner Finder, Tracers, Xray |
 
 ---
-
-## Download & Play (Windows)
-
-1. Go to the [latest release](https://github.com/illumina9000/Sayori/releases/latest) and download **Sayori-windows.zip**.
-2. Extract the zip anywhere.
-3. Double-click **launch.bat**.
-
-Java is bundled, so there is nothing else to install. Log in to your account from the in-game Account Manager.
 
 <details>
 <summary>Building from source (developers)</summary>
