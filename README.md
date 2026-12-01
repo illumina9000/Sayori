@@ -1,3 +1,6 @@
+if anyones looking at this rn i hit my 5 hour limit and will push my changes to this soon
+
+
 # Yuri Client
 
 [![Discord](https://img.shields.io/discord/1393759278833078413?color=5865F2&label=Join%20Discord&logo=discord&logoColor=white&style=for-the-badge")](https://discord.gg/8VhKD2QQHc)
