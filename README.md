@@ -1,4 +1,5 @@
 # Sayori Client
+## Note: This project is literally just Yuri Client plus a bunch of additions by Claude AI.
 
 **Sayori is a fork of [Yuri](https://github.com/unleg1t/Yuri), a clean OptiFine 1.8.9-based Minecraft hacked client, rebranded around Sayori with a new Liquid Glass UI, 30+ extra modules, and a heavily upgraded Bed Wars toolkit.**
 
