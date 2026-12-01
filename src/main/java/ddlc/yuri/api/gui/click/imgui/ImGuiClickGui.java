@@ -81,7 +81,7 @@ public class ImGuiClickGui extends GuiScreen {
 
     private void buildWindow() {
         ImGui.setNextWindowSize(760, 520, imgui.flag.ImGuiCond.Once);
-        ImGui.begin("Yuri", ImGuiWindowFlags.NoCollapse);
+        ImGui.begin("Sayori", ImGuiWindowFlags.NoCollapse);
 
         ImGui.separator();
         if (ImGui.button("Online configs")) {

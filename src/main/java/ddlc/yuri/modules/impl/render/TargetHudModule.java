@@ -40,7 +40,7 @@ import java.util.*;
 public final class TargetHudModule extends Module {
 
     public enum Mode {
-        YURI("Yuri"),
+        YURI("Sayori"),
         PULSIVE("Pulsive"),
         ADJUST("Adjust"),
         ATMOSPHERE("Atmosphere"),
@@ -237,22 +237,27 @@ public final class TargetHudModule extends Module {
     }
 
     private void renderBlurMask(List<TargetState> states, DragUtils.DraggableComponent draggable, TargetHudMode modeInstance) {
-        boolean useGrid = grid.getValue();
+        DragUtils.begin(draggable);
+        try {
+            boolean useGrid = grid.getValue();
 
-        for (int i = 0; i < states.size(); i++) {
-            if (!useGrid && i > 0) break;
+            for (int i = 0; i < states.size(); i++) {
+                if (!useGrid && i > 0) break;
 
-            int col = i % MAX_COLS;
-            int row = i / MAX_COLS;
+                int col = i % MAX_COLS;
+                int row = i / MAX_COLS;
 
-            double baseX = draggable.getX() + col * INFO_SPACING_X;
-            double baseY = draggable.getY() + row * INFO_SPACING_Y;
+                double baseX = draggable.getX() + col * INFO_SPACING_X;
+                double baseY = draggable.getY() + row * INFO_SPACING_Y;
 
-            EntityLivingBase entity = states.get(i).entity;
-            int blurWidth = modeInstance.getBlurWidth(entity);
-            int blurHeight = modeInstance.getBlurHeight(entity);
+                EntityLivingBase entity = states.get(i).entity;
+                int blurWidth = modeInstance.getBlurWidth(entity);
+                int blurHeight = modeInstance.getBlurHeight(entity);
 
-            Gui.drawRect((int) baseX, (int) baseY, (int) (baseX + blurWidth), (int) (baseY + blurHeight), 0xFFFFFFFF);
+                Gui.drawRect((int) baseX, (int) baseY, (int) (baseX + blurWidth), (int) (baseY + blurHeight), 0xFFFFFFFF);
+            }
+        } finally {
+            DragUtils.end();
         }
     }
 
@@ -316,33 +321,38 @@ public final class TargetHudModule extends Module {
     }
 
     private void renderGrid(List<TargetState> states, DragUtils.DraggableComponent draggable, TargetHudMode modeInstance, long now, float delta) {
-        boolean useGrid = grid.getValue();
-        int totalColumns = useGrid ? Math.min(states.size(), MAX_COLS) : 1;
-        int totalRows = useGrid ? (int) Math.ceil((double) states.size() / MAX_COLS) : 1;
+        DragUtils.begin(draggable);
+        try {
+            boolean useGrid = grid.getValue();
+            int totalColumns = useGrid ? Math.min(states.size(), MAX_COLS) : 1;
+            int totalRows = useGrid ? (int) Math.ceil((double) states.size() / MAX_COLS) : 1;
 
-        if (totalColumns == 0) totalColumns = 1;
-        if (totalRows == 0) totalRows = 1;
+            if (totalColumns == 0) totalColumns = 1;
+            if (totalRows == 0) totalRows = 1;
 
-        int totalWidth = modeInstance.getMinWidth() + (totalColumns - 1) * INFO_SPACING_X;
-        int totalHeight = (modeInstance.getHudHeight() + modeInstance.getLabelHeight()) + (totalRows - 1) * INFO_SPACING_Y;
+            int totalWidth = modeInstance.getMinWidth() + (totalColumns - 1) * INFO_SPACING_X;
+            int totalHeight = (modeInstance.getHudHeight() + modeInstance.getLabelHeight()) + (totalRows - 1) * INFO_SPACING_Y;
 
-        draggable.setWidth(totalWidth);
-        draggable.setHeight(totalHeight);
+            draggable.setWidth(totalWidth);
+            draggable.setHeight(totalHeight);
 
-        for (int i = 0; i < states.size(); i++) {
-            if (!useGrid && i > 0) break;
+            for (int i = 0; i < states.size(); i++) {
+                if (!useGrid && i > 0) break;
 
-            TargetState state = states.get(i);
-            EntityLivingBase entity = state.entity;
-            if (entity == null) continue;
+                TargetState state = states.get(i);
+                EntityLivingBase entity = state.entity;
+                if (entity == null) continue;
 
-            int col = i % MAX_COLS;
-            int row = i / MAX_COLS;
+                int col = i % MAX_COLS;
+                int row = i / MAX_COLS;
 
-            int baseX = col * INFO_SPACING_X;
-            int baseY = row * INFO_SPACING_Y;
+                int baseX = col * INFO_SPACING_X;
+                int baseY = row * INFO_SPACING_Y;
 
-            modeInstance.draw(entity, state, draggable.getX() + baseX, draggable.getY() + baseY, now, delta);
+                modeInstance.draw(entity, state, draggable.getX() + baseX, draggable.getY() + baseY, now, delta);
+            }
+        } finally {
+            DragUtils.end();
         }
     }
 

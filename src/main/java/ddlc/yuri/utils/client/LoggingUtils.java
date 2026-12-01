@@ -1,14 +1,17 @@
+/*
+ * Decompiled with CFR 0.152.
+ */
 package ddlc.yuri.utils.client;
 
+import ddlc.yuri.utils.misc.IMinecraft;
 import net.minecraft.util.ChatComponentText;
-
-import static ddlc.yuri.utils.misc.IMinecraft.mc;
 
 public class LoggingUtils {
     public static void sendChatMessage(String message) {
-        if (mc.thePlayer != null) {
-            String msg = "§5Yuri §8» §7" + message;
-            mc.thePlayer.addChatMessage(new ChatComponentText(msg));
+        if (IMinecraft.mc.thePlayer != null) {
+            String msg = "\u00a7cSayori \u00a78\u00bb \u00a77" + message;
+            IMinecraft.mc.thePlayer.addChatMessage(new ChatComponentText(msg));
         }
     }
 }
+

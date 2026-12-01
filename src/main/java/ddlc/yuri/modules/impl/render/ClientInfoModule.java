@@ -30,7 +30,7 @@ public final class ClientInfoModule extends Module {
     private final Property<Boolean> useCustomFont = new Property<>("Use Custom Font", true);
 
     public enum Mode {
-        YURI("Yuri"),
+        YURI("Sayori"),
         CLASSIC("Classic");
 
         public final String name;
@@ -159,24 +159,29 @@ public final class ClientInfoModule extends Module {
     }
 
     private void drawBubble(String label, String value, String componentKey, boolean isInChat) {
-        DragUtils.DraggableComponent component = DragUtils.components.get(componentKey);
-        if (component == null) return;
+        DragUtils.begin(DragUtils.components.get(componentKey));
+        try {
+            DragUtils.DraggableComponent component = DragUtils.components.get(componentKey);
+            if (component == null) return;
 
-        FontAdapter font = FontAdapter.of("sf", 18, useCustomFont.getValue());
-        String displayText = label + ": " + "\u00a7f" + value;
-        int textWidth = (int) font.width(displayText);
-        int bubbleWidth = textWidth + BUBBLE_PADDING * 6;
+            FontAdapter font = FontAdapter.of("sf", 18, useCustomFont.getValue());
+            String displayText = label + ": " + "\u00a7f" + value;
+            int textWidth = (int) font.width(displayText);
+            int bubbleWidth = textWidth + BUBBLE_PADDING * 6;
 
-        component.setWidth(bubbleWidth);
-        component.setHeight(BUBBLE_HEIGHT);
+            component.setWidth(bubbleWidth);
+            component.setHeight(BUBBLE_HEIGHT);
 
-        float bx = (float) component.getX();
-        float by = (float) component.getY();
+            float bx = (float) component.getX();
+            float by = (float) component.getY();
 
-        RoundedUtils.drawRoundOutline(bx, by, bubbleWidth, BUBBLE_HEIGHT, RADIUS, -0.4f, BG_COLOR, ColorManager.getColor());
+            RoundedUtils.drawRoundOutline(bx, by, bubbleWidth, BUBBLE_HEIGHT, RADIUS, -0.4f, BG_COLOR, ColorManager.getColor());
 
-        float textY = by + (BUBBLE_HEIGHT - font.height()) / 2f;
-        font.draw(displayText, bx + 3 + BUBBLE_PADDING, textY, ColorManager.getColor().getRGB());
+            float textY = by + (BUBBLE_HEIGHT - font.height()) / 2f;
+            font.draw(displayText, bx + 3 + BUBBLE_PADDING, textY, ColorManager.getColor().getRGB());
+        } finally {
+            DragUtils.end();
+        }
     }
 
     @Override

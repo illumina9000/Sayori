@@ -39,7 +39,7 @@ public class AmbienceModule extends Module {
     private final long startTime = System.currentTimeMillis();
 
     public enum SkyMode {
-        YURI("Yuri"),
+        YURI("Sayori"),
         NEBULA("Nebula"),
         AURORA("Aurora"),
         GALAXY("Galaxy"),

@@ -54,7 +54,7 @@ import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 @ModuleInfo(label = "Minigame Aim", description = "Aim bots for Hypixel minigames: Zombies and Halloween Simulator", category = ModuleCategory.MISC)
-public final class MinigameAimModule extends Module {
+public abstract class MinigameAimModule extends Module {
 
     private static final Minecraft mc = IMinecraft.mc;
 

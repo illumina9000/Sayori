@@ -1458,6 +1458,7 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
     @SuppressWarnings("incomplete-switch")
     private void renderBlockLayer(EnumWorldBlockLayer blockLayerIn)
     {
+        ddlc.yuri.modules.impl.render.XrayModule.preLayer(blockLayerIn);
         this.mc.entityRenderer.enableLightmap();
 
         if (OpenGlHelper.useVbo())
@@ -1510,6 +1511,7 @@ public class RenderGlobal implements IWorldAccess, IResourceManagerReloadListene
         }
 
         this.mc.entityRenderer.disableLightmap();
+        ddlc.yuri.modules.impl.render.XrayModule.postLayer(blockLayerIn);
     }
 
     private void cleanupDamagedBlocks(Iterator<DestroyBlockProgress> iteratorIn)

@@ -1,19 +1,22 @@
+/*
+ * Decompiled with CFR 0.152.
+ */
 package ddlc.yuri.api.font;
 
-
-import net.minecraft.client.renderer.texture.DynamicTexture;
-import org.lwjgl.opengl.GL11;
-
-import java.awt.*;
+import java.awt.Color;
+import java.awt.Font;
+import java.awt.FontMetrics;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
 import java.awt.geom.Rectangle2D;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.client.renderer.texture.DynamicTexture;
+import org.lwjgl.opengl.GL11;
 
-public class CustomFont
-{
-
-    private float imgSize = 1024;
+public class CustomFont {
+    private float imgSize = 1024.0f;
     protected CharData[] charData = new CharData[65536];
     protected Font font;
     protected boolean antiAlias;
@@ -23,82 +26,49 @@ public class CustomFont
     protected DynamicTexture tex;
     private static final int PADDING = 2;
     protected int missingCharAdvance = 8;
-    private static final int FALLBACK_CHAR_LIMIT = 0x2C00;
-    private static final String[] FALLBACK_FONT_NAMES = {
-            "Segoe UI Symbol", "Segoe UI Emoji", "Noto Sans Symbols", "Noto Sans Symbols 2",
-            "Apple Symbols", "DejaVu Sans", "Symbola", "Arial Unicode MS"
-    };
-
-    /**
-     * Codepoint ranges the client actually renders, derived from the non-ASCII escapes used
-     * across the sources: ASCII (which also carries the A-Z icon glyphs), Latin-1, Latin
-     * Extended-A, a little Greek, superscripts, mathematical operators, box drawing /
-     * block elements / geometric shapes, and dingbats (the 26BD diamond and 2764 heart).
-     *
-     * Rasterising the whole 0x0000-0xFFFF plane cost ~100k Java2D glyph operations and
-     * ~3 MiB of CharData per font for glyphs nothing here draws. Anything outside these
-     * ranges falls back to the vanilla font renderer at draw time instead.
-     */
-    private static final int[][] GLYPH_RANGES = {
-            {0x0020, 0x0080},   // ASCII printable (incl. the A-Z icon glyphs)
-            {0x00A0, 0x0180},   // Latin-1 Supplement + Latin Extended-A
-            {0x0380, 0x03D0},   // Greek
-            {0x2070, 0x20A0},   // Superscripts and subscripts
-            {0x2200, 0x2400},   // Mathematical operators / misc technical
-            {0x2500, 0x2600},   // Box drawing, block elements, geometric shapes
-            {0x26B0, 0x27C0},   // Dingbats
-            {0xFEFF, 0xFF00},   // zero width no-break space
-    };
-
-    /** Reused by {@link #measureInk} so rasterising a glyph does not allocate. */
+    private static final int FALLBACK_CHAR_LIMIT = 11264;
+    private static final String[] FALLBACK_FONT_NAMES = new String[]{"Segoe UI Symbol", "Segoe UI Emoji", "Noto Sans Symbols", "Noto Sans Symbols 2", "Apple Symbols", "DejaVu Sans", "Symbola", "Arial Unicode MS"};
+    private static final int[][] GLYPH_RANGES = new int[][]{{32, 128}, {160, 384}, {896, 976}, {8304, 8352}, {8704, 9216}, {9472, 9728}, {9904, 10176}, {65279, 65280}};
     private int[] inkScratch = new int[0];
 
-    public CustomFont(Font font, boolean antiAlias, boolean fractionalMetrics)
-    {
+    public CustomFont(Font font, boolean antiAlias, boolean fractionalMetrics) {
         this.font = font;
         this.antiAlias = antiAlias;
         this.fractionalMetrics = fractionalMetrics;
-        tex = setupTexture(font, antiAlias, fractionalMetrics, this.charData);
+        this.tex = this.setupTexture(font, antiAlias, fractionalMetrics, this.charData);
     }
 
-    public DynamicTexture setupTexture(Font font, boolean antiAlias, boolean fractionalMetrics, CharData[] chars)
-    {
-        BufferedImage img = generateFontImage(font, antiAlias, fractionalMetrics, chars);
-
-        try
-        {
+    public DynamicTexture setupTexture(Font font, boolean antiAlias, boolean fractionalMetrics, CharData[] chars) {
+        BufferedImage img = this.generateFontImage(font, antiAlias, fractionalMetrics, chars);
+        try {
             DynamicTexture texture = new DynamicTexture(img);
-
-            GL11.glBindTexture(GL11.GL_TEXTURE_2D, texture.getGlTextureId());
-            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR);
-            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
-            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL11.GL_CLAMP);
-            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL11.GL_CLAMP);
+            GL11.glBindTexture(3553, texture.getGlTextureId());
+            GL11.glTexParameteri(3553, 10241, 9729);
+            GL11.glTexParameteri(3553, 10240, 9729);
+            GL11.glTexParameteri(3553, 10242, 10496);
+            GL11.glTexParameteri(3553, 10243, 10496);
             return texture;
         }
-        catch (Exception e)
-        {
+        catch (Exception e) {
             e.printStackTrace();
+            return null;
         }
-
-        return null;
     }
 
-    public int getCharOffset()
-    {
+    public int getCharOffset() {
         return this.charOffset;
     }
 
-    public void setCharOffset(int charOffset)
-    {
+    public void setCharOffset(int charOffset) {
         this.charOffset = charOffset;
     }
 
-    protected BufferedImage generateFontImage(Font font, boolean antiAlias, boolean fractionalMetrics, CharData[] chars)
-    {
-        int imgSize = (int) this.imgSize;
-        BufferedImage bufferedImage = new BufferedImage(imgSize, imgSize, BufferedImage.TYPE_INT_ARGB);
-        Graphics2D g = (Graphics2D) bufferedImage.getGraphics();
+    protected BufferedImage generateFontImage(Font font, boolean antiAlias, boolean fractionalMetrics, CharData[] chars) {
+        int baseInkHeight;
+        int baseInkCenter;
+        int imgSize = (int)this.imgSize;
+        BufferedImage bufferedImage = new BufferedImage(imgSize, imgSize, 2);
+        Graphics2D g = (Graphics2D)bufferedImage.getGraphics();
         g.setFont(font);
         g.setColor(new Color(255, 255, 255, 0));
         g.fillRect(0, 0, imgSize, imgSize);
@@ -106,247 +76,177 @@ public class CustomFont
         g.setRenderingHint(RenderingHints.KEY_FRACTIONALMETRICS, fractionalMetrics ? RenderingHints.VALUE_FRACTIONALMETRICS_ON : RenderingHints.VALUE_FRACTIONALMETRICS_OFF);
         g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, antiAlias ? RenderingHints.VALUE_TEXT_ANTIALIAS_ON : RenderingHints.VALUE_TEXT_ANTIALIAS_OFF);
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, antiAlias ? RenderingHints.VALUE_ANTIALIAS_ON : RenderingHints.VALUE_ANTIALIAS_OFF);
-
-        // Only allocate metadata for the ranges we actually rasterise. All read sites already
-        // null-check, and a missing entry just falls back to the vanilla renderer at draw time.
-        for (int[] range : GLYPH_RANGES)
-        {
-            for (int i = range[0]; i < range[1] && i < chars.length; i++)
-            {
-                if (chars[i] == null)
-                {
-                    chars[i] = new CharData();
-                }
+        g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
+        for (int[] range : GLYPH_RANGES) {
+            for (int i = range[0]; i < range[1] && i < chars.length; ++i) {
+                if (chars[i] != null) continue;
+                chars[i] = new CharData();
             }
         }
-
-        List<Font> fallbackFonts = loadFallbackFonts(font);
+        List<Font> fallbackFonts = this.loadFallbackFonts(font);
         FontMetrics baseMetrics = g.getFontMetrics(font);
-
         int maxAscent = Math.max(baseMetrics.getMaxAscent(), 1);
         int maxDescent = Math.max(baseMetrics.getMaxDescent(), 1);
-
-        for (Font fallback : fallbackFonts)
-        {
+        for (Font fallback : fallbackFonts) {
             FontMetrics metrics = g.getFontMetrics(fallback);
             maxAscent = Math.max(maxAscent, metrics.getMaxAscent());
             maxDescent = Math.max(maxDescent, metrics.getMaxDescent());
         }
-
         int cellHeight = maxAscent + maxDescent;
-
         Rectangle2D spaceBounds = baseMetrics.getStringBounds(" ", g);
-        this.missingCharAdvance = Math.max((int) spaceBounds.getWidth(), 4);
-
-        int baseInkCenter;
-        int baseInkHeight;
-        BufferedImage scratch = new BufferedImage(128, cellHeight + 4, BufferedImage.TYPE_INT_ARGB);
-        Graphics2D scratchG = (Graphics2D) scratch.getGraphics();
+        this.missingCharAdvance = Math.max((int)spaceBounds.getWidth(), 4);
+        BufferedImage scratch = new BufferedImage(128, cellHeight + 4, 2);
+        Graphics2D scratchG = (Graphics2D)scratch.getGraphics();
         scratchG.setColor(Color.WHITE);
         scratchG.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, antiAlias ? RenderingHints.VALUE_TEXT_ANTIALIAS_ON : RenderingHints.VALUE_TEXT_ANTIALIAS_OFF);
         scratchG.setRenderingHint(RenderingHints.KEY_ANTIALIASING, antiAlias ? RenderingHints.VALUE_ANTIALIAS_ON : RenderingHints.VALUE_ANTIALIAS_OFF);
         scratchG.setFont(font);
-        scratchG.drawString("H", 2, maxAscent);
+        CustomFont.fillGlyph(scratchG, font, "H", 2.0f, maxAscent);
         scratchG.dispose();
-        int hWidth = Math.min((int) baseMetrics.getStringBounds("H", g).getWidth() + 6, 126);
-        int[] baseInk = measureInk(scratch, 2, 0, hWidth, cellHeight);
-
-        if (baseInk != null)
-        {
+        int hWidth = Math.min((int)baseMetrics.getStringBounds("H", g).getWidth() + 6, 126);
+        int[] baseInk = this.measureInk(scratch, 2, 0, hWidth, cellHeight);
+        if (baseInk != null) {
             baseInkCenter = (baseInk[0] + baseInk[1]) / 2;
             baseInkHeight = baseInk[1] - baseInk[0] + 1;
-        }
-        else
-        {
+        } else {
             baseInkCenter = maxAscent - baseMetrics.getMaxAscent() / 2;
-            baseInkHeight = (int) (baseMetrics.getMaxAscent() * 0.75D);
+            baseInkHeight = (int)((double)baseMetrics.getMaxAscent() * 0.75);
         }
-
         int baseGlyphTop = maxAscent - baseMetrics.getMaxAscent();
-        int symbolMaxInkHeight = (int) (baseInkHeight * 1.4D);
-
-        int[] cursor = {0, 1};
-
-        // Only the ranges this client draws. Order matters: ASCII goes in first so it always
-        // fits even at large sizes, and anything that overflows falls back to the MC font.
-        for (int[] range : GLYPH_RANGES)
-        {
-            rasterizeRange(g, chars, bufferedImage, font, baseMetrics, font, range[0], range[1], cursor, imgSize, cellHeight, maxAscent, baseGlyphTop, baseInkCenter, symbolMaxInkHeight);
+        int symbolMaxInkHeight = (int)((double)baseInkHeight * 1.4);
+        int[] cursor = new int[]{0, 1};
+        for (int[] range : GLYPH_RANGES) {
+            this.rasterizeRange(g, chars, bufferedImage, font, baseMetrics, font, range[0], range[1], cursor, imgSize, cellHeight, maxAscent, baseGlyphTop, baseInkCenter, symbolMaxInkHeight);
         }
-
-        if (fallbackFonts.isEmpty())
-        {
+        if (fallbackFonts.isEmpty()) {
             this.fontHeight = baseMetrics.getHeight();
             return bufferedImage;
         }
-
         Font logicalFallback = fallbackFonts.get(fallbackFonts.size() - 1);
-
-        for (int[] range : GLYPH_RANGES)
-        {
-            // Symbols live in the fallback fonts rather than the Yuri TTF.
-            if (range[0] < 0x2000)
-            {
-                continue;
-            }
-
-            for (Font fallback : fallbackFonts)
-            {
-                rasterizeRange(g, chars, bufferedImage, fallback, g.getFontMetrics(fallback), font, range[0], range[1], cursor, imgSize, cellHeight, maxAscent, baseGlyphTop, baseInkCenter, symbolMaxInkHeight);
+        for (int[] range : GLYPH_RANGES) {
+            if (range[0] < 8192) continue;
+            for (Font fallback : fallbackFonts) {
+                this.rasterizeRange(g, chars, bufferedImage, fallback, g.getFontMetrics(fallback), font, range[0], range[1], cursor, imgSize, cellHeight, maxAscent, baseGlyphTop, baseInkCenter, symbolMaxInkHeight);
             }
         }
-
-        rasterizeRange(g, chars, bufferedImage, logicalFallback, g.getFontMetrics(logicalFallback), font, 0x2500, 0x25B0, cursor, imgSize, cellHeight, maxAscent, baseGlyphTop, baseInkCenter, symbolMaxInkHeight);
-
+        this.rasterizeRange(g, chars, bufferedImage, logicalFallback, g.getFontMetrics(logicalFallback), font, 9472, 9648, cursor, imgSize, cellHeight, maxAscent, baseGlyphTop, baseInkCenter, symbolMaxInkHeight);
         this.fontHeight = baseMetrics.getHeight();
         return bufferedImage;
     }
 
-    private void rasterizeRange(Graphics2D g, CharData[] chars, BufferedImage atlas, Font renderFont, FontMetrics metrics, Font baseFont, int from, int to, int[] cursor, int imgSize, int cellHeight, int maxAscent, int baseGlyphTop, int baseInkCenter, int symbolMaxInkHeight)
-    {
+    private void rasterizeRange(Graphics2D g, CharData[] chars, BufferedImage atlas, Font renderFont, FontMetrics metrics, Font baseFont, int from, int to, int[] cursor, int imgSize, int cellHeight, int maxAscent, int baseGlyphTop, int baseInkCenter, int symbolMaxInkHeight) {
         int positionX = cursor[0];
         int positionY = cursor[1];
         boolean isBase = renderFont == baseFont;
-
-        for (int i = from; i < to; i++)
-        {
-            char ch = (char) i;
-
-            if (chars[i] == null || chars[i].valid || Character.isISOControl(ch) || isZeroWidth(ch) || !renderFont.canDisplay(ch))
-            {
-                continue;
-            }
-
-            int advance = (int) metrics.getStringBounds(String.valueOf(ch), g).getWidth();
-
-            if (positionX + advance + 8 + PADDING >= imgSize)
-            {
+        for (int i = from; i < to; ++i) {
+            char ch = (char)i;
+            if (chars[i] == null || chars[i].valid || Character.isISOControl(ch) || CustomFont.isZeroWidth(ch) || !renderFont.canDisplay(ch)) continue;
+            int advance = (int)metrics.getStringBounds(String.valueOf(ch), g).getWidth();
+            if (positionX + advance + 8 + 2 >= imgSize) {
                 positionX = 0;
-                positionY += cellHeight + PADDING;
+                positionY += cellHeight + 2;
             }
-
-            if (positionY + cellHeight + PADDING >= imgSize)
-            {
-                break;
-            }
-
+            if (positionY + cellHeight + 2 >= imgSize) break;
             CharData charData = chars[i];
             charData.width = advance + 8;
             charData.height = cellHeight;
             charData.storedX = positionX;
             charData.storedY = positionY;
             charData.valid = true;
-
             g.setFont(renderFont);
-            g.drawString(String.valueOf(ch), positionX + 2, positionY + maxAscent);
-
-            int[] ink = measureInk(atlas, positionX + 2, positionY, advance + 4, cellHeight);
-
-            if (ink == null)
-            {
-                if (ch != ' ' && ch != '\u00A0')
-                {
+            if (isBase) {
+                CustomFont.fillGlyph(g, renderFont, String.valueOf(ch), positionX + 2, positionY + maxAscent);
+            } else {
+                g.drawString(String.valueOf(ch), positionX + 2, positionY + maxAscent);
+            }
+            int[] ink = this.measureInk(atlas, positionX + 2, positionY, advance + 4, cellHeight);
+            if (ink == null) {
+                if (ch != ' ' && ch != '\u00a0') {
                     charData.width = 8;
                 }
+            } else {
+                charData.glyphTop = !isBase && ink[1] - ink[0] + 1 <= symbolMaxInkHeight ? (ink[0] + ink[1]) / 2 - baseInkCenter + 12 : baseGlyphTop;
             }
-            else if (!isBase && ink[1] - ink[0] + 1 <= symbolMaxInkHeight)
-            {
-                charData.glyphTop = ((ink[0] + ink[1]) / 2 - baseInkCenter) + 12;
-            }
-            else
-            {
-                charData.glyphTop = baseGlyphTop;
-            }
-
-            positionX += charData.width + PADDING;
+            positionX += charData.width + 2;
         }
-
         cursor[0] = positionX;
         cursor[1] = positionY;
     }
 
-    private int[] measureInk(BufferedImage image, int x, int y, int width, int height)
-    {
+    /*
+     * Fills the glyph outline instead of calling drawString. Java's hinted TrueType rasteriser
+     * mangles several glyphs of the bundled fonts (sf.ttf's "t" loses the right half of its
+     * crossbar, "Z"/"7"/"j" get squashed), so the GUI showed letters that looked cut off.
+     * The outlines themselves are fine and the advances stay the same, so layout is unchanged.
+     */
+    private static void fillGlyph(Graphics2D g, Font font, String text, float x, float y) {
+        g.fill(font.createGlyphVector(g.getFontRenderContext(), text).getOutline(x, y));
+    }
+
+    private int[] measureInk(BufferedImage image, int x, int y, int width, int height) {
+        int[] nArray;
         width = Math.min(width, image.getWidth() - x);
         height = Math.min(height, image.getHeight() - y);
-
-        if (width <= 0 || height <= 0)
-        {
+        if (width <= 0 || height <= 0) {
             return null;
         }
-
         int needed = width * height;
-
-        if (inkScratch.length < needed)
-        {
-            inkScratch = new int[needed];
+        if (this.inkScratch.length < needed) {
+            this.inkScratch = new int[needed];
         }
-
-        int[] pixels = inkScratch;
+        int[] pixels = this.inkScratch;
         image.getRGB(x, y, width, height, pixels, 0, width);
         int top = -1;
         int bottom = -1;
-
-        for (int row = 0; row < height; row++)
-        {
-            for (int col = 0; col < width; col++)
-            {
-                if ((pixels[row * width + col] >>> 24) != 0)
-                {
-                    if (top < 0)
-                    {
-                        top = row;
-                    }
-
-                    bottom = row;
+        for (int row = 0; row < height; ++row) {
+            for (int col = 0; col < width; ++col) {
+                if (pixels[row * width + col] >>> 24 == 0) continue;
+                if (top < 0) {
+                    top = row;
                 }
+                bottom = row;
             }
         }
-
-        return top < 0 ? null : new int[]{top, bottom};
+        if (top < 0) {
+            nArray = null;
+        } else {
+            int[] nArray2 = new int[2];
+            nArray2[0] = top;
+            nArray = nArray2;
+            nArray2[1] = bottom;
+        }
+        return nArray;
     }
 
-    private List<Font> loadFallbackFonts(Font base)
-    {
-        List<Font> fallbacks = new ArrayList<Font>();
+    private List<Font> loadFallbackFonts(Font base) {
+        ArrayList<Font> fallbacks = new ArrayList<Font>();
         float size = base.getSize2D();
-
-        for (String name : FALLBACK_FONT_NAMES)
-        {
-            Font candidate = new Font(name, Font.PLAIN, 1).deriveFont(size);
-
-            if (!candidate.getFamily().equalsIgnoreCase(name))
-            {
-                continue;
-            }
-
+        for (String name : FALLBACK_FONT_NAMES) {
+            Font candidate = new Font(name, 0, 1).deriveFont(size);
+            if (!candidate.getFamily().equalsIgnoreCase(name)) continue;
             fallbacks.add(candidate);
         }
-
-        fallbacks.add(new Font(Font.DIALOG, Font.PLAIN, 1).deriveFont(size));
-
+        fallbacks.add(new Font("Dialog", 0, 1).deriveFont(size));
         return fallbacks;
     }
 
-    public void drawChar(CharData[] chars, char c, float x, float y) throws ArrayIndexOutOfBoundsException
-    {
-        try
-        {
-            if (chars[c] == null || !chars[c].valid) return;
-            drawQuad(x, y - chars[c].glyphTop, chars[c].width, chars[c].height, chars[c].storedX, chars[c].storedY, chars[c].width, chars[c].height);
+    public void drawChar(CharData[] chars, char c, float x, float y) throws ArrayIndexOutOfBoundsException {
+        try {
+            if (chars[c] == null || !chars[c].valid) {
+                return;
+            }
+            this.drawQuad(x, y - (float)chars[c].glyphTop, chars[c].width, chars[c].height, chars[c].storedX, chars[c].storedY, chars[c].width, chars[c].height);
         }
-        catch (Exception e)
-        {
+        catch (Exception e) {
             e.printStackTrace();
         }
     }
 
-    protected void drawQuad(float x, float y, float width, float height, float srcX, float srcY, float srcWidth, float srcHeight)
-    {
-        float renderSRCX = srcX / imgSize;
-        float renderSRCY = srcY / imgSize;
-        float renderSRCWidth = srcWidth / imgSize;
-        float renderSRCHeight = srcHeight / imgSize;
+    protected void drawQuad(float x, float y, float width, float height, float srcX, float srcY, float srcWidth, float srcHeight) {
+        float renderSRCX = srcX / this.imgSize;
+        float renderSRCY = srcY / this.imgSize;
+        float renderSRCWidth = srcWidth / this.imgSize;
+        float renderSRCHeight = srcHeight / this.imgSize;
         GL11.glTexCoord2f(renderSRCX + renderSRCWidth, renderSRCY);
         GL11.glVertex2d(x + width, y);
         GL11.glTexCoord2f(renderSRCX, renderSRCY);
@@ -361,123 +261,85 @@ public class CustomFont
         GL11.glVertex2d(x + width, y);
     }
 
-    public int getStringHeight(String text)
-    {
-        return getHeight();
+    public int getStringHeight(String text) {
+        return this.getHeight();
     }
 
-    public int getHeight()
-    {
-        return Math.round((this.fontHeight - 8) / 2f);
+    public int getHeight() {
+        return Math.round((float)(this.fontHeight - 8) / 2.0f);
     }
 
-    public int getStringWidth(String text)
-    {
-        if (text == null)
-        {
+    public int getStringWidth(String text) {
+        if (text == null) {
             return 0;
         }
-
         int width = 0;
-
-        for (int i = 0; i < text.length(); i++)
-        {
+        for (int i = 0; i < text.length(); ++i) {
             char c = text.charAt(i);
-
-            if (c >= 0 && c < this.charData.length && this.charData[c] != null && this.charData[c].valid)
-            {
+            if (c >= '\u0000' && c < this.charData.length && this.charData[c] != null && this.charData[c].valid) {
                 width += this.charData[c].width - 8 + this.charOffset;
+                continue;
             }
-            else
-            {
-                width += advanceFor(c);
-            }
+            width += this.advanceFor(c);
         }
-
         return width / 2;
     }
 
-    protected int advanceFor(char c)
-    {
-        if (Character.isISOControl(c) || isZeroWidth(c))
-        {
+    protected int advanceFor(char c) {
+        if (Character.isISOControl(c) || CustomFont.isZeroWidth(c)) {
             return 0;
         }
-
         int type = Character.getType(c);
-
-        if (type == Character.UNASSIGNED || type == Character.PRIVATE_USE || type == Character.SURROGATE)
-        {
+        if (type == 0 || type == 18 || type == 19) {
             return 0;
         }
-
-        if (isWideEastAsian(c))
-        {
+        if (CustomFont.isWideEastAsian(c)) {
             return this.missingCharAdvance * 2;
         }
-
         return this.missingCharAdvance;
     }
 
-    protected static boolean isWideEastAsian(char c)
-    {
-        return (c >= 0x2E80 && c <= 0x9FFF)
-                || (c >= 0xAC00 && c <= 0xD7AF)
-                || (c >= 0xF900 && c <= 0xFAFF)
-                || (c >= 0xFF00 && c <= 0xFF60)
-                || (c >= 0xFFE0 && c <= 0xFFE6);
+    protected static boolean isWideEastAsian(char c) {
+        return c >= '\u2e80' && c <= '\u9fff' || c >= '\uac00' && c <= '\ud7af' || c >= '\uf900' && c <= '\ufaff' || c >= '\uff00' && c <= '\uff60' || c >= '\uffe0' && c <= '\uffe6';
     }
 
-    protected static boolean isZeroWidth(char c)
-    {
+    protected static boolean isZeroWidth(char c) {
         int type = Character.getType(c);
-
-        return type == Character.FORMAT
-                || type == Character.NON_SPACING_MARK
-                || type == Character.COMBINING_SPACING_MARK;
+        return type == 16 || type == 6 || type == 8;
     }
 
-    public boolean isAntiAlias()
-    {
+    public boolean isAntiAlias() {
         return this.antiAlias;
     }
 
-    public void setAntiAlias(boolean antiAlias)
-    {
-        if (this.antiAlias != antiAlias)
-        {
+    public void setAntiAlias(boolean antiAlias) {
+        if (this.antiAlias != antiAlias) {
             this.antiAlias = antiAlias;
-            tex = setupTexture(this.font, antiAlias, this.fractionalMetrics, this.charData);
+            this.tex = this.setupTexture(this.font, antiAlias, this.fractionalMetrics, this.charData);
         }
     }
 
-    public boolean isFractionalMetrics()
-    {
+    public boolean isFractionalMetrics() {
         return this.fractionalMetrics;
     }
 
-    public void setFractionalMetrics(boolean fractionalMetrics)
-    {
-        if (this.fractionalMetrics != fractionalMetrics)
-        {
+    public void setFractionalMetrics(boolean fractionalMetrics) {
+        if (this.fractionalMetrics != fractionalMetrics) {
             this.fractionalMetrics = fractionalMetrics;
-            tex = setupTexture(this.font, this.antiAlias, fractionalMetrics, this.charData);
+            this.tex = this.setupTexture(this.font, this.antiAlias, fractionalMetrics, this.charData);
         }
     }
 
-    public Font getFont()
-    {
+    public Font getFont() {
         return this.font;
     }
 
-    public void setFont(Font font)
-    {
+    public void setFont(Font font) {
         this.font = font;
-        tex = setupTexture(font, this.antiAlias, this.fractionalMetrics, this.charData);
+        this.tex = this.setupTexture(font, this.antiAlias, this.fractionalMetrics, this.charData);
     }
 
-    protected class CharData
-    {
+    protected class CharData {
         public int width;
         public int height;
         public int storedX;
@@ -485,8 +347,8 @@ public class CustomFont
         public int glyphTop;
         public boolean valid;
 
-        protected CharData()
-        {
+        protected CharData() {
         }
     }
 }
+

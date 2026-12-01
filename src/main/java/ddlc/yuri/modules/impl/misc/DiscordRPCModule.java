@@ -18,7 +18,7 @@ public final class DiscordRPCModule extends Module {
 
     private static final String APPLICATION_ID = "1541943239861342218";
     private static final String LARGE_IMAGE = "yuri";
-    private static final String LARGE_TEXT = "Yuri Client";
+    private static final String LARGE_TEXT = "Sayori Client";
 
     public final Property<Boolean> showServer = new Property<>("Show Server", true);
     public final Property<Boolean> showTimestamp = new Property<>("Show Timestamp", true);

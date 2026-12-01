@@ -11,7 +11,7 @@ import java.io.*;
 
 public final class BindsConfig implements Serializable {
 
-    private static final File BINDS_FILE = new File(Yuri.NAME, "binds.json");
+    private static final File BINDS_FILE = new File("Yuri", "binds.json");
 
     public BindsConfig() {
         if (!BINDS_FILE.exists()) {

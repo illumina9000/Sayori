@@ -4,17 +4,23 @@ import ddlc.yuri.api.events.annotations.EventHook;
 import ddlc.yuri.api.events.impl.client.PacketSendEvent;
 import ddlc.yuri.api.events.impl.player.MotionEvent;
 import ddlc.yuri.api.properties.Property;
+import ddlc.yuri.api.properties.impl.ModeProperty;
 import ddlc.yuri.api.properties.impl.NumberProperty;
 import ddlc.yuri.modules.Module;
 import ddlc.yuri.modules.ModuleCategory;
 import ddlc.yuri.modules.ModuleInfo;
 import ddlc.yuri.utils.client.TimerUtils;
+import ddlc.yuri.utils.misc.IMinecraft;
 import ddlc.yuri.utils.player.BlockUtils;
 import ddlc.yuri.utils.player.InventoryUtils;
 import ddlc.yuri.utils.player.MoveUtils;
 import ddlc.yuri.utils.player.packet.PacketUtils;
-import lombok.AllArgsConstructor;
-import lombok.Getter;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.function.Predicate;
+import java.util.function.ToDoubleFunction;
+import net.minecraft.block.Block;
 import net.minecraft.client.gui.GuiChat;
 import net.minecraft.client.gui.GuiIngameMenu;
 import net.minecraft.client.gui.inventory.GuiInventory;
@@ -23,7 +29,27 @@ import net.minecraft.enchantment.EnchantmentHelper;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
 import net.minecraft.inventory.Slot;
-import net.minecraft.item.*;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemAppleGold;
+import net.minecraft.item.ItemArmor;
+import net.minecraft.item.ItemAxe;
+import net.minecraft.item.ItemBlock;
+import net.minecraft.item.ItemBow;
+import net.minecraft.item.ItemEgg;
+import net.minecraft.item.ItemEnderPearl;
+import net.minecraft.item.ItemFireball;
+import net.minecraft.item.ItemFishingRod;
+import net.minecraft.item.ItemFood;
+import net.minecraft.item.ItemGlassBottle;
+import net.minecraft.item.ItemHoe;
+import net.minecraft.item.ItemPickaxe;
+import net.minecraft.item.ItemPotion;
+import net.minecraft.item.ItemShears;
+import net.minecraft.item.ItemSnowball;
+import net.minecraft.item.ItemSpade;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.ItemSword;
+import net.minecraft.item.ItemTool;
 import net.minecraft.network.Packet;
 import net.minecraft.network.play.client.C02PacketUseEntity;
 import net.minecraft.network.play.client.C0DPacketCloseWindow;
@@ -31,701 +57,422 @@ import net.minecraft.network.play.client.C16PacketClientStatus;
 import net.minecraft.potion.Potion;
 import net.minecraft.potion.PotionEffect;
 
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
-
-@ModuleInfo(label = "Manager", description = "Automatically manages your inventory.", category = ModuleCategory.PLAYER)
-public final class ManagerModule extends Module {
-    private final Property<Boolean> instant = new Property<>("Instant", false);
-    private final Property<Boolean> invOnly = new Property<>("Inv Only", true);
-    private final Property<Boolean> sendInvPackets = new Property<>("Send Inv Packets", true, () -> !invOnly.getValue());
-    private final Property<Boolean> notMoving = new Property<>("Not Moving", false);
-    private final Property<Boolean> swapBlocks = new Property<>("Swap Blocks", true);
-    private final Property<Boolean> dropArchery = new Property<>("Drop Archery", false);
-    private final Property<Boolean> moveArrows = new Property<>("Move Arrows", true, () -> !dropArchery.getValue());
-    private static final Property<Boolean> dropFood = new Property<>("Drop Food", false);
-    private final Property<Boolean> dropShears = new Property<>("Drop Shears", true);
-
-    private static final Property<Boolean> manageWeapon = new Property<>("Manage Weapon", true);
-    private static final Property<Boolean> managePick = new Property<>("Manage Pickaxe", true);
-    private static final Property<Boolean> manageAxe = new Property<>("Manage Axe", true);
-    private static final Property<Boolean> manageShovel = new Property<>("Manage Shovel", true);
-    private static final Property<Boolean> manageBow = new Property<>("Manage Bow", true);
-    private static final Property<Boolean> manageBlock = new Property<>("Manage Blocks", true);
-    private static final Property<Boolean> manageGapple = new Property<>("Manage Gapple", true, () -> !dropFood.getValue());
-    private static final Property<Boolean> managePotion = new Property<>("Manage Potion", true);
-    private static final Property<Boolean> manageClutch = new Property<>("Manage Clutch", true);
-    private static final Property<Boolean> manageProjectile = new Property<>("Manage Projectile", false);
-
-    private static final NumberProperty startDelay = new NumberProperty("Start Delay", 120, 0, 500, 10);
-    private static final NumberProperty delay = new NumberProperty("Delay", 120, 0, 300, 10);
-    private static final NumberProperty slotWeapon = new NumberProperty("Weapon Slot", 1, 1, 9, 1, manageWeapon::getValue);
-    private static final NumberProperty slotPick = new NumberProperty("Pickaxe Slot", 2, 1, 9, 1, managePick::getValue);
-    private static final NumberProperty slotAxe = new NumberProperty("Axe Slot", 3, 1, 9, 1, manageAxe::getValue);
-    private static final NumberProperty slotShovel = new NumberProperty("Shovel Slot", 4, 1, 9, 1, manageShovel::getValue);
-    private static final NumberProperty slotBow = new NumberProperty("Bow Slot", 5, 1, 9, 1, manageBow::getValue);
-    private static final NumberProperty slotBlock = new NumberProperty("Block Slot", 6, 1, 9, 1, manageBlock::getValue);
-    private static final NumberProperty slotGapple = new NumberProperty("Gapple Slot", 7, 1, 9, 1, manageGapple::getValue);
-    private static final NumberProperty slotPotion = new NumberProperty("Potion Slot", 8, 1, 9, 1, managePotion::getValue);
-    private static final NumberProperty slotClutch = new NumberProperty("Clutch Slot", 9, 1, 9, 1, manageClutch::getValue);
-    private static final NumberProperty slotProjectile = new NumberProperty("Projectile Slot", 9, 1, 9, 1, manageProjectile::getValue);
-
-    private final String[] blacklist = {"tnt", "stick", "egg", "string", "cake", "mushroom", "flint", "compass", "dyePowder", "feather", "bucket", "chest", "snow", "fish", "enchant", "exp", "anvil", "torch", "seeds", "leather", "reeds", "skull", "record", "snowball", "piston"};
-    private final String[] serverItems = {"selector", "tracking compass", "(right click)", "tienda ", "perfil", "salir", "shop", "collectibles", "game", "profil", "lobby", "show all", "hub", "friends only", "cofre", "(click", "teleport", "play", "exit", "hide all", "jeux", "gadget", " (activ", "emote", "amis", "bountique", "choisir", "choose ", "recipe book", "click derecho", "todos", "teletransportador", "configuraci", "jugar de nuevo"};
-    private final List<Integer> badPotionIDs = new ArrayList<>(Arrays.asList(Potion.moveSlowdown.getId(), Potion.weakness.getId(), Potion.poison.getId(), Potion.harm.getId()));
-
+/**
+ * Inventory manager. Each hotbar slot gets an item category ("Slot 1" = Sword, "Slot 2" = Soft
+ * Block, ...); the best matching item is swapped into it. Junk is dropped as before, but anything a
+ * slot asks for is never thrown away.
+ */
+@ModuleInfo(label="Manager", description="Automatically manages your inventory.", category=ModuleCategory.PLAYER)
+public final class ManagerModule
+extends Module {
+    private final Property<Boolean> instant = new Property<Boolean>("Instant", false);
+    private final Property<Boolean> invOnly = new Property<Boolean>("Inv Only", true);
+    private final Property<Boolean> sendInvPackets = new Property<Boolean>("Send Inv Packets", true, () -> this.invOnly.getValue() == false);
+    private final Property<Boolean> notMoving = new Property<Boolean>("Not Moving", false);
+    private final NumberProperty startDelay = new NumberProperty("Start Delay", 120.0, 0.0, 500.0, 10.0);
+    private final NumberProperty delay = new NumberProperty("Delay", 120.0, 0.0, 300.0, 10.0);
+    private final ModeProperty<Category> slot1 = new ModeProperty<Category>("Slot 1", Category.SWORD);
+    private final ModeProperty<Category> slot2 = new ModeProperty<Category>("Slot 2", Category.PICKAXE);
+    private final ModeProperty<Category> slot3 = new ModeProperty<Category>("Slot 3", Category.AXE);
+    private final ModeProperty<Category> slot4 = new ModeProperty<Category>("Slot 4", Category.SHOVEL);
+    private final ModeProperty<Category> slot5 = new ModeProperty<Category>("Slot 5", Category.BOW);
+    private final ModeProperty<Category> slot6 = new ModeProperty<Category>("Slot 6", Category.ANY_BLOCK);
+    private final ModeProperty<Category> slot7 = new ModeProperty<Category>("Slot 7", Category.HEALING);
+    private final ModeProperty<Category> slot8 = new ModeProperty<Category>("Slot 8", Category.POTION);
+    private final ModeProperty<Category> slot9 = new ModeProperty<Category>("Slot 9", Category.CLUTCH);
+    private final Property<Boolean> dropArchery = new Property<Boolean>("Drop Archery", false);
+    private final Property<Boolean> moveArrows = new Property<Boolean>("Move Arrows", true, () -> this.dropArchery.getValue() == false);
+    private final Property<Boolean> dropFood = new Property<Boolean>("Drop Food", false);
+    private final Property<Boolean> dropShears = new Property<Boolean>("Drop Shears", true);
+    private final String[] blacklist = new String[]{"tnt", "stick", "egg", "string", "cake", "mushroom", "flint", "compass", "dyePowder", "feather", "bucket", "chest", "snow", "fish", "enchant", "exp", "anvil", "torch", "seeds", "leather", "reeds", "skull", "record", "snowball", "piston"};
+    private static final String[] SERVER_ITEMS = new String[]{"selector", "tracking compass", "(right click)", "tienda ", "perfil", "salir", "shop", "collectibles", "game", "profil", "lobby", "show all", "hub", "friends only", "cofre", "(click", "teleport", "play", "exit", "hide all", "jeux", "gadget", " (activ", "emote", "amis", "bountique", "choisir", "choose ", "recipe book", "click derecho", "todos", "teletransportador", "configuraci", "jugar de nuevo"};
+    private static final List<Integer> BAD_POTION_IDS = new ArrayList<Integer>(Arrays.asList(Potion.moveSlowdown.getId(), Potion.weakness.getId(), Potion.poison.getId(), Potion.harm.getId()));
     private final TimerUtils timer = new TimerUtils();
     private final TimerUtils openTimer = new TimerUtils();
     public static boolean isInvOpen;
 
     @EventHook
     public void onMotionEvent(MotionEvent e) {
-        setSuffix(instant.getValue() ? "Instant" : delay.getValue().intValue() + "ms");
+        this.setSuffix(this.instant.getValue() != false ? "Instant" : ((Double)this.delay.getValue()).intValue() + "ms");
         if (!(mc.currentScreen instanceof GuiInventory)) {
-            openTimer.reset();
+            this.openTimer.reset();
         }
-
-        if (!e.isPre() || canContinue()) return;
-        if (!mc.thePlayer.isUsingItem() && (mc.currentScreen == null || mc.currentScreen instanceof GuiChat || mc.currentScreen instanceof GuiInventory || mc.currentScreen instanceof GuiIngameMenu)) {
-            if (manageWeapon.getValue() && isReady()) {
-                Slot slot = ItemType.WEAPON.getSlot();
-                if (!slot.getHasStack() || !isBestWeapon(slot.getStack())) {
-                    getBestWeapon();
-                }
-            }
-            if (managePick.getValue()) getBestPickaxe();
-            if (manageAxe.getValue()) getBestAxe();
-            if (manageShovel.getValue()) getBestShovel();
-            dropItems();
-            if (manageBlock.getValue()) swapBlocks();
-            if (manageBow.getValue()) getBestBow();
-            if (manageGapple.getValue()) moveFood();
-            if (managePotion.getValue()) getBestPotion();
-            if (manageClutch.getValue()) getBestClutch();
-            if (manageProjectile.getValue()) getBestProjectile();
-            moveArrows();
+        if (!e.isPre() || this.canContinue()) {
+            return;
         }
+        if (mc.thePlayer.isUsingItem() || mc.currentScreen != null && !(mc.currentScreen instanceof GuiChat) && !(mc.currentScreen instanceof GuiInventory) && !(mc.currentScreen instanceof GuiIngameMenu)) {
+            return;
+        }
+        this.sortHotbar();
+        this.dropItems();
+        this.moveArrows();
     }
 
     @EventHook
     public void onPacketSendEvent(PacketSendEvent e) {
         if (isInvOpen) {
             Packet<?> packet = e.getPacket();
-            if ((packet instanceof C16PacketClientStatus && ((C16PacketClientStatus) packet).getStatus() == C16PacketClientStatus.EnumState.OPEN_INVENTORY_ACHIEVEMENT)
-                    || packet instanceof C0DPacketCloseWindow) {
+            if (packet instanceof C16PacketClientStatus && ((C16PacketClientStatus)packet).getStatus() == C16PacketClientStatus.EnumState.OPEN_INVENTORY_ACHIEVEMENT || packet instanceof C0DPacketCloseWindow) {
                 e.setCancelled(true);
             } else if (packet instanceof C02PacketUseEntity) {
-                fakeClose();
+                this.fakeClose();
             }
         }
     }
 
+    private Category categoryOf(int hotbar) {
+        ModeProperty<Category>[] slots = this.slotProperties();
+        return (Category)((Object)slots[hotbar].getValue());
+    }
+
+    @SuppressWarnings("unchecked")
+    private ModeProperty<Category>[] slotProperties() {
+        return new ModeProperty[]{this.slot1, this.slot2, this.slot3, this.slot4, this.slot5, this.slot6, this.slot7, this.slot8, this.slot9};
+    }
+
+    private boolean isAssigned(Category category) {
+        for (int hotbar = 0; hotbar < 9; ++hotbar) {
+            if (this.categoryOf(hotbar) != category) continue;
+            return true;
+        }
+        return false;
+    }
+
+    private void sortHotbar() {
+        for (int hotbar = 0; hotbar < 9; ++hotbar) {
+            if (!this.isReady()) {
+                return;
+            }
+            Category category = this.categoryOf(hotbar);
+            if (category == Category.NONE) continue;
+            int target = 36 + hotbar;
+            int best = this.findBest(category, hotbar);
+            if (best < 0 || best == target) continue;
+            ItemStack current = mc.thePlayer.inventoryContainer.getSlot(target).getStack();
+            ItemStack candidate = mc.thePlayer.inventoryContainer.getSlot(best).getStack();
+            // keep what's there if it already fits and is at least as good
+            if (category.matches(current) && category.score(current) >= category.score(candidate)) continue;
+            this.swap(best, hotbar);
+            if (!this.instant.getValue().booleanValue()) {
+                return;
+            }
+        }
+    }
+
+    /**
+     * Best container slot (9-44) for the category. Hotbar slots that already hold what their own
+     * category asks for are off limits, so two slots never fight over the same item.
+     */
+    private int findBest(Category category, int forHotbar) {
+        int bestSlot = -1;
+        double bestScore = Double.NEGATIVE_INFINITY;
+        for (int i = 9; i < 45; ++i) {
+            ItemStack stack = mc.thePlayer.inventoryContainer.getSlot(i).getStack();
+            if (!category.matches(stack) || ManagerModule.isServerItem(stack)) continue;
+            if (i >= 36 && i - 36 != forHotbar) {
+                Category owner = this.categoryOf(i - 36);
+                if (owner != Category.NONE && owner.matches(stack)) continue;
+            }
+            double score = category.score(stack);
+            if (!(score > bestScore)) continue;
+            bestScore = score;
+            bestSlot = i;
+        }
+        return bestSlot;
+    }
+
+    /** Would some slot's category pick this stack? Tool-like categories only keep the single best one. */
+    private boolean isWanted(ItemStack stack) {
+        for (int hotbar = 0; hotbar < 9; ++hotbar) {
+            Category category = this.categoryOf(hotbar);
+            if (category == Category.NONE || !category.matches(stack)) continue;
+            if (!category.keepsOnlyBest) {
+                return true;
+            }
+            double score = category.score(stack);
+            boolean better = false;
+            for (int i = 9; i < 45; ++i) {
+                ItemStack other = mc.thePlayer.inventoryContainer.getSlot(i).getStack();
+                if (other == null || other == stack || !category.matches(other) || !(category.score(other) > score)) continue;
+                better = true;
+                break;
+            }
+            if (!better) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private boolean isReady() {
-        return instant.getValue() || (timer.hasTimeElapsed(delay.getValue()) && openTimer.hasTimeElapsed(startDelay.getValue()));
+        return this.instant.getValue() != false || this.timer.hasTimeElapsed((Double)this.delay.getValue()) && this.openTimer.hasTimeElapsed((Double)this.startDelay.getValue());
     }
 
     public static float getDamageScore(ItemStack stack) {
-        if (stack == null || stack.getItem() == null) return 0;
-
-        float damage = 0;
-        Item item = stack.getItem();
-
-        if (item instanceof ItemSword) {
-            damage += ((ItemSword) item).getDamageVsEntity();
-        } else if (item instanceof ItemTool) {
-            damage += item.getMaxDamage();
+        if (stack == null || stack.getItem() == null) {
+            return 0.0f;
         }
-
-        damage += EnchantmentHelper.getEnchantmentLevel(Enchantment.sharpness.effectId, stack) * 1.25F +
-                EnchantmentHelper.getEnchantmentLevel(Enchantment.fireAspect.effectId, stack) * 0.1F;
-
-        return damage;
+        float damage = 0.0f;
+        Item item = stack.getItem();
+        if (item instanceof ItemSword) {
+            damage += ((ItemSword)item).getDamageVsEntity();
+        } else if (item instanceof ItemTool) {
+            damage += (float)item.getMaxDamage();
+        }
+        return damage + (float)EnchantmentHelper.getEnchantmentLevel(Enchantment.sharpness.effectId, stack) * 1.25f + (float)EnchantmentHelper.getEnchantmentLevel(Enchantment.fireAspect.effectId, stack) * 0.1f;
     }
 
     public static float getProtScore(ItemStack stack) {
-        float prot = 0;
+        float prot = 0.0f;
         if (stack.getItem() instanceof ItemArmor) {
-            ItemArmor armor = (ItemArmor) stack.getItem();
-            prot += armor.damageReduceAmount + ((100 - armor.damageReduceAmount) * EnchantmentHelper.getEnchantmentLevel(Enchantment.protection.effectId, stack)) * 0.0075F;
-            prot += EnchantmentHelper.getEnchantmentLevel(Enchantment.blastProtection.effectId, stack) / 100F;
-            prot += EnchantmentHelper.getEnchantmentLevel(Enchantment.fireProtection.effectId, stack) / 100F;
-            prot += EnchantmentHelper.getEnchantmentLevel(Enchantment.thorns.effectId, stack) / 100F;
-            prot += EnchantmentHelper.getEnchantmentLevel(Enchantment.unbreaking.effectId, stack) / 25.F;
-            prot += EnchantmentHelper.getEnchantmentLevel(Enchantment.featherFalling.effectId, stack) / 100F;
+            ItemArmor armor = (ItemArmor)stack.getItem();
+            prot += (float)armor.damageReduceAmount + (float)((100 - armor.damageReduceAmount) * EnchantmentHelper.getEnchantmentLevel(Enchantment.protection.effectId, stack)) * 0.0075f;
+            prot += (float)EnchantmentHelper.getEnchantmentLevel(Enchantment.blastProtection.effectId, stack) / 100.0f;
+            prot += (float)EnchantmentHelper.getEnchantmentLevel(Enchantment.fireProtection.effectId, stack) / 100.0f;
+            prot += (float)EnchantmentHelper.getEnchantmentLevel(Enchantment.thorns.effectId, stack) / 100.0f;
+            prot += (float)EnchantmentHelper.getEnchantmentLevel(Enchantment.unbreaking.effectId, stack) / 25.0f;
+            prot += (float)EnchantmentHelper.getEnchantmentLevel(Enchantment.featherFalling.effectId, stack) / 100.0f;
         }
         return prot;
     }
 
-    private void dropItems() {
-        if (!isReady()) return;
-        for (int i = 9; i < 45; i++) {
-            if (canContinue()) return;
-            Slot slot = mc.thePlayer.inventoryContainer.getSlot(i);
-            ItemStack is = slot.getStack();
-            if (is != null && isBadItem(is, i, false)) {
-                InventoryUtils.drop(i);
-                timer.reset();
-                if (!instant.getValue()) break;
-            }
-        }
-    }
-
-    private boolean isBestWeapon(ItemStack is) {
-        if (is == null) return false;
-        float damage = getDamageScore(is);
-        for (int i = 9; i < 45; i++) {
-            Slot slot = mc.thePlayer.inventoryContainer.getSlot(i);
-            if (slot.getHasStack()) {
-                ItemStack is2 = slot.getStack();
-                if (getDamageScore(is2) > damage && is2.getItem() instanceof ItemSword) {
-                    return false;
+    static float getToolScore(ItemStack stack) {
+        float score = 0.0f;
+        Item item = stack.getItem();
+        if (item instanceof ItemTool) {
+            ItemTool tool = (ItemTool)item;
+            String name = item.getUnlocalizedName().toLowerCase();
+            if (item instanceof ItemPickaxe) {
+                score = tool.getStrVsBlock(stack, Blocks.stone) - (float)(name.contains("gold") ? 5 : 0);
+            } else if (item instanceof ItemSpade) {
+                score = tool.getStrVsBlock(stack, Blocks.dirt) - (float)(name.contains("gold") ? 5 : 0);
+            } else {
+                if (!(item instanceof ItemAxe)) {
+                    return 1.0f;
                 }
+                score = tool.getStrVsBlock(stack, Blocks.log) - (float)(name.contains("gold") ? 5 : 0);
             }
+            score += (float)EnchantmentHelper.getEnchantmentLevel(Enchantment.efficiency.effectId, stack) * 0.0075f;
+            score += (float)EnchantmentHelper.getEnchantmentLevel(Enchantment.unbreaking.effectId, stack) / 100.0f;
         }
-        return is.getItem() instanceof ItemSword;
+        return score;
     }
 
-    private void getBestWeapon() {
-        for (int i = 9; i < 45; i++) {
-            ItemStack is = mc.thePlayer.inventoryContainer.getSlot(i).getStack();
-            if (is != null && is.getItem() instanceof ItemSword && isBestWeapon(is) && getDamageScore(is) > 0) {
-                swap(i, ItemType.WEAPON.getDesiredSlot() - 36);
-                break;
+    static float getBowScore(ItemStack stack) {
+        float score = 1.0f;
+        score += (float)EnchantmentHelper.getEnchantmentLevel(Enchantment.power.effectId, stack);
+        score += (float)EnchantmentHelper.getEnchantmentLevel(Enchantment.flame.effectId, stack) * 0.5f;
+        score += (float)EnchantmentHelper.getEnchantmentLevel(Enchantment.unbreaking.effectId, stack) * 0.1f;
+        return score;
+    }
+
+    static boolean isServerItem(ItemStack stack) {
+        String name = stack.getDisplayName().toLowerCase();
+        return Arrays.stream(SERVER_ITEMS).anyMatch(name::contains);
+    }
+
+    static boolean isBadPotion(ItemStack stack) {
+        if (stack != null && stack.getItem() instanceof ItemPotion) {
+            List<PotionEffect> effects = ((ItemPotion)stack.getItem()).getEffects(stack);
+            if (effects == null) {
+                return true;
             }
+            for (PotionEffect effect : effects) {
+                if (!BAD_POTION_IDS.contains(effect.getPotionID())) continue;
+                return true;
+            }
+        }
+        return false;
+    }
+
+    static boolean isGoodPotion(ItemStack stack) {
+        return stack != null && stack.getItem() instanceof ItemPotion && !ManagerModule.isBadPotion(stack);
+    }
+
+    /** Hardness under 1 (wool, glass, ladders...) counts as soft, anything harder (clay, wood, end stone, obsidian) as hard. */
+    static float blockHardness(ItemStack stack) {
+        Block block = ((ItemBlock)stack.getItem()).getBlock();
+        return block.getBlockHardness(mc.theWorld, null);
+    }
+
+    static boolean isPlaceableBlock(ItemStack stack) {
+        return stack.getItem() instanceof ItemBlock && BlockUtils.isValidBlock(((ItemBlock)stack.getItem()).getBlock(), true);
+    }
+
+    private void dropItems() {
+        if (!this.isReady()) {
+            return;
+        }
+        for (int i = 9; i < 45; ++i) {
+            if (this.canContinue()) {
+                return;
+            }
+            ItemStack is = mc.thePlayer.inventoryContainer.getSlot(i).getStack();
+            if (is == null || !this.isBadItem(is, i, false)) continue;
+            InventoryUtils.drop(i);
+            this.timer.reset();
+            if (!this.instant.getValue().booleanValue()) break;
         }
     }
 
     public boolean isBadItem(ItemStack stack, int slot, boolean stealing) {
         Item item = stack.getItem();
-        String stackName = stack.getDisplayName().toLowerCase(), ulName = item.getUnlocalizedName();
-        if (Arrays.stream(serverItems).anyMatch(stackName::contains)) return stealing;
-
+        String ulName = item.getUnlocalizedName();
+        if (ManagerModule.isServerItem(stack)) {
+            return stealing;
+        }
+        // anything a hotbar slot asks for stays, even if it would otherwise count as junk (TNT, shears...)
+        if (this.isWanted(stack)) {
+            return false;
+        }
         if (item instanceof ItemBlock) {
-            return !BlockUtils.isValidBlock(((ItemBlock) item).getBlock(), true);
+            return !BlockUtils.isValidBlock(((ItemBlock)item).getBlock(), true);
         }
-
-        if (stealing) {
-            if (isBestWeapon(stack) || isBestAxe(stack) || isBestPickaxe(stack) || isBestBow(stack) || isBestShovel(stack) || isGoodPotion(stack) || isClutchItem(stack) || getProjectileScore(stack) > 0) {
+        if (ManagerModule.isGoodPotion(stack) || item == Items.water_bucket || item == Item.getItemFromBlock(Blocks.web)) {
+            return false;
+        }
+        if (item == Items.snowball || item == Items.egg || item == Items.fishing_rod) {
+            return false;
+        }
+        if (item instanceof ItemArmor) {
+            for (int type = 1; type < 5; ++type) {
+                ItemStack worn = mc.thePlayer.inventoryContainer.getSlot(type + 4).getStack();
+                if (worn != null && this.isBestArmor(worn, type) || !this.isBestArmor(stack, type)) continue;
                 return false;
             }
-            if (item instanceof ItemArmor) {
-                for (int type = 1; type < 5; type++) {
-                    ItemStack is = mc.thePlayer.inventoryContainer.getSlot(type + 4).getStack();
-                    if (is != null) {
-                        String typeStr = "";
-                        switch (type) {
-                            case 1: typeStr = "helmet"; break;
-                            case 2: typeStr = "chestplate"; break;
-                            case 3: typeStr = "leggings"; break;
-                            case 4: typeStr = "boots"; break;
-                        }
-                        if (stack.getUnlocalizedName().contains(typeStr) && getProtScore(is) > getProtScore(stack)) {
-                            continue;
-                        }
-                    }
-                    if (isBestArmor(stack, type)) {
-                        return false;
-                    }
-                }
-            }
-        }
-
-        int weaponSlot = ItemType.WEAPON.getDesiredSlot();
-        int pickaxeSlot = ItemType.PICKAXE.getDesiredSlot();
-        int axeSlot = ItemType.AXE.getDesiredSlot();
-        int shovelSlot = ItemType.SHOVEL.getDesiredSlot();
-
-        if (stealing || (slot != weaponSlot || !isBestWeapon(ItemType.WEAPON.getStackInSlot()))
-                && (slot != pickaxeSlot || !isBestPickaxe(ItemType.PICKAXE.getStackInSlot()))
-                && (slot != axeSlot || !isBestAxe(ItemType.AXE.getStackInSlot()))
-                && (slot != shovelSlot || !isBestShovel(ItemType.SHOVEL.getStackInSlot()))) {
-
-            if (isGoodPotion(stack) || isClutchItem(stack) || isBestProjectile(stack)) {
-                return false;
-            }
-
-            if (!stealing && item instanceof ItemArmor) {
-                for (int type = 1; type < 5; type++) {
-                    ItemStack is = mc.thePlayer.inventoryContainer.getSlot(type + 4).getStack();
-                    if (is != null && isBestArmor(is, type)) {
-                        continue;
-                    }
-                    if (isBestArmor(stack, type)) {
-                        return false;
-                    }
-                }
-            }
-
-            if ((item == Items.wheat) || item == Items.spawn_egg
-                    || (item instanceof ItemFood && dropFood.getValue() && !(item instanceof ItemAppleGold))
-                    || (item instanceof ItemPotion && isBadPotion(stack))) {
-                return true;
-            } else if (!(item instanceof ItemSword) && !(item instanceof ItemTool) && !(item instanceof ItemHoe) && !(item instanceof ItemArmor)) {
-                if (dropArchery.getValue() && (item instanceof ItemBow || item == Items.arrow)) {
-                    return true;
-                } else {
-                    return (dropShears.getValue() && ulName.contains("shears")) || item instanceof ItemGlassBottle || Arrays.stream(blacklist).anyMatch(ulName::contains);
-                }
-            }
             return true;
         }
-
-        return false;
-    }
-
-    private void getBestPickaxe() {
-        if (!isReady()) return;
-        for (int i = 9; i < 45; i++) {
-            Slot slot = mc.thePlayer.inventoryContainer.getSlot(i);
-            if (slot.getHasStack()) {
-                ItemStack is = slot.getStack();
-                if (isBestPickaxe(is) && !isBestWeapon(is)) {
-                    int desiredSlot = ItemType.PICKAXE.getDesiredSlot();
-                    if (i == desiredSlot) return;
-                    Slot slot2 = mc.thePlayer.inventoryContainer.getSlot(desiredSlot);
-                    if (!slot2.getHasStack() || !isBestPickaxe(slot2.getStack())) {
-                        swap(i, desiredSlot - 36);
-                        if (!instant.getValue()) break;
-                    }
-                }
-            }
-        }
-    }
-
-    private void getBestAxe() {
-        if (!isReady()) return;
-        for (int i = 9; i < 45; i++) {
-            Slot slot = mc.thePlayer.inventoryContainer.getSlot(i);
-            if (slot.getHasStack()) {
-                ItemStack is = slot.getStack();
-                if (isBestAxe(is) && !isBestWeapon(is)) {
-                    int desiredSlot = ItemType.AXE.getDesiredSlot();
-                    if (i == desiredSlot) return;
-                    Slot slot2 = mc.thePlayer.inventoryContainer.getSlot(desiredSlot);
-                    if (!slot2.getHasStack() || !isBestAxe(slot2.getStack())) {
-                        swap(i, desiredSlot - 36);
-                        if (!instant.getValue()) break;
-                    }
-                }
-            }
-        }
-    }
-
-    private void getBestShovel() {
-        if (!isReady()) return;
-        for (int i = 9; i < 45; i++) {
-            Slot slot = mc.thePlayer.inventoryContainer.getSlot(i);
-            if (slot.getHasStack()) {
-                ItemStack is = slot.getStack();
-                if (isBestShovel(is) && !isBestWeapon(is)) {
-                    int desiredSlot = ItemType.SHOVEL.getDesiredSlot();
-                    if (i == desiredSlot) return;
-                    Slot slot2 = mc.thePlayer.inventoryContainer.getSlot(desiredSlot);
-                    if (!slot2.getHasStack() || !isBestShovel(slot2.getStack())) {
-                        swap(i, desiredSlot - 36);
-                        if (!instant.getValue()) break;
-                    }
-                }
-            }
-        }
-    }
-
-    private void getBestBow() {
-        if (!isReady()) return;
-        for (int i = 9; i < 45; i++) {
-            Slot slot = mc.thePlayer.inventoryContainer.getSlot(i);
-            if (slot.getHasStack()) {
-                ItemStack is = slot.getStack();
-                String stackName = is.getDisplayName().toLowerCase();
-                if (Arrays.stream(serverItems).anyMatch(stackName::contains) || !(is.getItem() instanceof ItemBow))
-                    continue;
-                if (isBestBow(is) && !isBestWeapon(is)) {
-                    int desiredSlot = ItemType.BOW.getDesiredSlot();
-                    if (i == desiredSlot) return;
-                    Slot slot2 = mc.thePlayer.inventoryContainer.getSlot(desiredSlot);
-                    if (!slot2.getHasStack() || !isBestBow(slot2.getStack())) {
-                        swap(i, desiredSlot - 36);
-                        if (!instant.getValue()) break;
-                    }
-                }
-            }
-        }
-    }
-
-    private void getBestPotion() {
-        if (!isReady()) return;
-        for (int i = 9; i < 45; i++) {
-            Slot slot = mc.thePlayer.inventoryContainer.getSlot(i);
-            if (slot.getHasStack()) {
-                ItemStack is = slot.getStack();
-                if (isGoodPotion(is)) {
-                    int desiredSlot = ItemType.POTION.getDesiredSlot();
-                    if (i == desiredSlot) return;
-                    Slot slot2 = mc.thePlayer.inventoryContainer.getSlot(desiredSlot);
-                    if (!slot2.getHasStack() || !isGoodPotion(slot2.getStack())) {
-                        swap(i, desiredSlot - 36);
-                        if (!instant.getValue()) break;
-                    }
-                }
-            }
-        }
-    }
-
-    private void getBestClutch() {
-        if (!isReady()) return;
-        for (int i = 9; i < 45; i++) {
-            Slot slot = mc.thePlayer.inventoryContainer.getSlot(i);
-            if (slot.getHasStack()) {
-                ItemStack is = slot.getStack();
-                if (isClutchItem(is)) {
-                    int desiredSlot = ItemType.CLUTCH.getDesiredSlot();
-                    if (i == desiredSlot) return;
-                    Slot slot2 = mc.thePlayer.inventoryContainer.getSlot(desiredSlot);
-                    if (!slot2.getHasStack() || !isClutchItem(slot2.getStack())) {
-                        swap(i, desiredSlot - 36);
-                        if (!instant.getValue()) break;
-                    }
-                }
-            }
-        }
-    }
-
-    private void getBestProjectile() {
-        if (!isReady()) return;
-        int bestSlot = -1;
-        float bestScore = 0;
-        for (int i = 9; i < 45; i++) {
-            Slot slot = mc.thePlayer.inventoryContainer.getSlot(i);
-            if (slot.getHasStack()) {
-                ItemStack is = slot.getStack();
-                float score = getProjectileScore(is);
-                if (score > bestScore) {
-                    bestScore = score;
-                    bestSlot = i;
-                }
-            }
-        }
-        if (bestSlot != -1) {
-            int desiredSlot = ItemType.PROJECTILE.getDesiredSlot();
-            if (bestSlot == desiredSlot) return;
-            Slot slot2 = mc.thePlayer.inventoryContainer.getSlot(desiredSlot);
-            if (!slot2.getHasStack() || getProjectileScore(slot2.getStack()) < bestScore) {
-                swap(bestSlot, desiredSlot - 36);
-            }
-        }
-    }
-
-    private float getProjectileScore(ItemStack stack) {
-        if (stack == null || stack.getItem() == null) return 0;
-        Item item = stack.getItem();
-        if (item == Items.snowball || item == Items.egg) {
-            return 2.0F;
-        } else if (item == Items.fishing_rod) {
-            return 1.0F;
-        }
-        return 0;
-    }
-
-    private boolean isBestProjectile(ItemStack stack) {
-        return getProjectileScore(stack) > 0;
-    }
-
-    private boolean isGoodPotion(ItemStack stack) {
-        return stack != null && stack.getItem() instanceof ItemPotion && !isBadPotion(stack);
-    }
-
-    private boolean isClutchItem(ItemStack stack) {
-        if (stack == null || stack.getItem() == null) return false;
-        Item item = stack.getItem();
-        return item == Items.water_bucket || item == Item.getItemFromBlock(Blocks.web);
-    }
-
-    private void moveArrows() {
-        if (dropArchery.getValue() || !moveArrows.getValue() || !isReady()) return;
-        for (int i = 36; i < 45; i++) {
-            ItemStack is = mc.thePlayer.inventoryContainer.getSlot(i).getStack();
-            if (is != null && is.getItem() == Items.arrow) {
-                for (int j = 0; j < 36; j++) {
-                    if (mc.thePlayer.inventoryContainer.getSlot(j).getStack() == null) {
-                        fakeOpen();
-                        InventoryUtils.click(i, 0, true);
-                        fakeClose();
-                        timer.reset();
-                        if (!instant.getValue()) return;
-                        break;
-                    }
-                }
-            }
-        }
-    }
-
-    private void moveFood() {
-        if (dropFood.getValue() || !isReady()) return;
-        for (int i = 9; i < 45; i++) {
-            Slot slot = mc.thePlayer.inventoryContainer.getSlot(i);
-            if (slot.getHasStack()) {
-                ItemStack is = slot.getStack();
-                if (hasMostGapples(is)) {
-                    int desiredSlot = ItemType.GAPPLE.getDesiredSlot();
-                    if (i == desiredSlot) return;
-                    Slot slot2 = mc.thePlayer.inventoryContainer.getSlot(desiredSlot);
-                    if (!slot2.getHasStack() || !hasMostGapples(slot2.getStack())) {
-                        swap(i, desiredSlot - 36);
-                        if (!instant.getValue()) break;
-                    }
-                }
-            }
-        }
-    }
-
-    private boolean hasMostGapples(ItemStack stack) {
-        Item item = stack.getItem();
-        if (!(item instanceof ItemAppleGold)) {
-            return false;
-        } else {
-            int value = stack.stackSize;
-            for (int i = 9; i < 45; i++) {
-                Slot slot = mc.thePlayer.inventoryContainer.getSlot(i);
-                if (slot.getHasStack()) {
-                    ItemStack is = slot.getStack();
-                    if (is.getItem() instanceof ItemAppleGold && is.stackSize > value) {
-                        return false;
-                    }
-                }
-            }
+        if (item == Items.wheat || item == Items.spawn_egg) {
             return true;
         }
-    }
-
-    private int getMostBlocks() {
-        int stack = 0;
-        int biggestSlot = -1;
-        for (int i = 9; i < 45; i++) {
-            Slot slot = mc.thePlayer.inventoryContainer.getSlot(i);
-            ItemStack is = slot.getStack();
-            if (is != null && is.getItem() instanceof ItemBlock && is.stackSize > stack && Arrays.stream(serverItems).noneMatch(is.getDisplayName().toLowerCase()::contains)) {
-                stack = is.stackSize;
-                biggestSlot = i;
-            }
-        }
-        return biggestSlot;
-    }
-
-    private void swapBlocks() {
-        if (!swapBlocks.getValue() || !isReady()) return;
-        int mostBlocksSlot = getMostBlocks();
-        int desiredSlot = ItemType.BLOCK.getDesiredSlot();
-        if (mostBlocksSlot != -1 && mostBlocksSlot != desiredSlot) {
-            Slot dss = mc.thePlayer.inventoryContainer.getSlot(desiredSlot);
-            ItemStack dsis = dss.getStack();
-            if (!(dsis != null && dsis.getItem() instanceof ItemBlock && dsis.stackSize >= mc.thePlayer.inventoryContainer.getSlot(mostBlocksSlot).getStack().stackSize && Arrays.stream(serverItems).noneMatch(dsis.getDisplayName().toLowerCase()::contains))) {
-                swap(mostBlocksSlot, desiredSlot - 36);
-            }
-        }
-    }
-
-    private boolean isBestPickaxe(ItemStack stack) {
-        if (stack == null) return false;
-        Item item = stack.getItem();
-        if (!(item instanceof ItemPickaxe)) {
-            return false;
-        } else {
-            float value = getToolScore(stack);
-            for (int i = 9; i < 45; i++) {
-                Slot slot = mc.thePlayer.inventoryContainer.getSlot(i);
-                if (slot.getHasStack()) {
-                    ItemStack is = slot.getStack();
-                    if (is.getItem() instanceof ItemPickaxe && getToolScore(is) > value) {
-                        return false;
-                    }
-                }
-            }
+        if (item instanceof ItemFood && this.dropFood.getValue().booleanValue() && !(item instanceof ItemAppleGold)) {
             return true;
         }
-    }
-
-    private boolean isBestShovel(ItemStack stack) {
-        if (stack == null) return false;
-        if (!(stack.getItem() instanceof ItemSpade)) {
-            return false;
-        } else {
-            float score = getToolScore(stack);
-            for (int i = 9; i < 45; i++) {
-                Slot slot = mc.thePlayer.inventoryContainer.getSlot(i);
-                if (slot.getHasStack()) {
-                    ItemStack is = slot.getStack();
-                    if (is.getItem() instanceof ItemSpade && getToolScore(is) > score) {
-                        return false;
-                    }
-                }
-            }
+        if (item instanceof ItemPotion && ManagerModule.isBadPotion(stack)) {
             return true;
         }
-    }
-
-    private boolean isBestAxe(ItemStack stack) {
-        if (stack == null) return false;
-        if (!(stack.getItem() instanceof ItemAxe)) {
-            return false;
-        } else {
-            float value = getToolScore(stack);
-            for (int i = 9; i < 45; i++) {
-                Slot slot = mc.thePlayer.inventoryContainer.getSlot(i);
-                if (slot.getHasStack()) {
-                    ItemStack is = slot.getStack();
-                    if (getToolScore(is) > value && is.getItem() instanceof ItemAxe && !isBestWeapon(is)) {
-                        return false;
-                    }
-                }
-            }
+        if (item instanceof ItemSword || item instanceof ItemTool || item instanceof ItemHoe) {
             return true;
         }
-    }
-
-    private boolean isBestBow(ItemStack stack) {
-        if (!(stack.getItem() instanceof ItemBow)) {
-            return false;
-        } else {
-            float value = getBowScore(stack);
-            for (int i = 9; i < 45; i++) {
-                Slot slot = mc.thePlayer.inventoryContainer.getSlot(i);
-                if (slot.getHasStack()) {
-                    ItemStack is = slot.getStack();
-                    if (getBowScore(is) > value && is.getItem() instanceof ItemBow && !isBestWeapon(stack)) {
-                        return false;
-                    }
-                }
-            }
+        if (this.dropArchery.getValue().booleanValue() && !this.isAssigned(Category.BOW) && (item instanceof ItemBow || item == Items.arrow)) {
             return true;
         }
-    }
-
-    private float getBowScore(ItemStack stack) {
-        float score = 0;
-        Item item = stack.getItem();
-        if (item instanceof ItemBow) {
-            score += EnchantmentHelper.getEnchantmentLevel(Enchantment.power.effectId, stack);
-            score += EnchantmentHelper.getEnchantmentLevel(Enchantment.flame.effectId, stack) * 0.5F;
-            score += EnchantmentHelper.getEnchantmentLevel(Enchantment.unbreaking.effectId, stack) * 0.1F;
+        if (this.dropShears.getValue().booleanValue() && ulName.contains("shears")) {
+            return true;
         }
-        return score;
-    }
-
-    private float getToolScore(ItemStack stack) {
-        float score = 0;
-        Item item = stack.getItem();
-        if (item instanceof ItemTool) {
-            ItemTool tool = (ItemTool) item;
-            String name = item.getUnlocalizedName().toLowerCase();
-            if (item instanceof ItemPickaxe) {
-                score = tool.getStrVsBlock(stack, Blocks.stone) - (name.contains("gold") ? 5 : 0);
-            } else if (item instanceof ItemSpade) {
-                score = tool.getStrVsBlock(stack, Blocks.dirt) - (name.contains("gold") ? 5 : 0);
-            } else {
-                if (!(item instanceof ItemAxe)) return 1;
-                score = tool.getStrVsBlock(stack, Blocks.log) - (name.contains("gold") ? 5 : 0);
-            }
-            score += EnchantmentHelper.getEnchantmentLevel(Enchantment.efficiency.effectId, stack) * 0.0075F;
-            score += EnchantmentHelper.getEnchantmentLevel(Enchantment.unbreaking.effectId, stack) / 100F;
+        if (item instanceof ItemGlassBottle) {
+            return true;
         }
-        return score;
-    }
-
-    private boolean isBadPotion(ItemStack stack) {
-        if (stack != null && stack.getItem() instanceof ItemPotion) {
-            List<PotionEffect> effects = ((ItemPotion) stack.getItem()).getEffects(stack);
-            if (effects != null) {
-                for (PotionEffect effect : effects) {
-                    if (badPotionIDs.contains(effect.getPotionID())) {
-                        return true;
-                    }
-                }
-            } else {
-                return true;
-            }
-        }
-        return false;
+        return Arrays.stream(this.blacklist).anyMatch(ulName::contains);
     }
 
     private boolean isBestArmor(ItemStack stack, int type) {
-        String typeStr = "";
-        switch (type) {
-            case 1: typeStr = "helmet"; break;
-            case 2: typeStr = "chestplate"; break;
-            case 3: typeStr = "leggings"; break;
-            case 4: typeStr = "boots"; break;
+        String typeStr = type == 1 ? "helmet" : (type == 2 ? "chestplate" : (type == 3 ? "leggings" : "boots"));
+        if (!stack.getUnlocalizedName().contains(typeStr)) {
+            return false;
         }
-        if (stack.getUnlocalizedName().contains(typeStr)) {
-            float prot = getProtScore(stack);
-            for (int i = 5; i < 45; i++) {
-                Slot slot = mc.thePlayer.inventoryContainer.getSlot(i);
-                if (slot.getHasStack()) {
-                    ItemStack is = slot.getStack();
-                    if (is.getUnlocalizedName().contains(typeStr) && getProtScore(is) > prot) {
-                        return false;
-                    }
-                }
+        float prot = ManagerModule.getProtScore(stack);
+        for (int i = 5; i < 45; ++i) {
+            ItemStack is;
+            Slot slot = mc.thePlayer.inventoryContainer.getSlot(i);
+            if (!slot.getHasStack() || !(is = slot.getStack()).getUnlocalizedName().contains(typeStr) || !(ManagerModule.getProtScore(is) > prot)) continue;
+            return false;
+        }
+        return true;
+    }
+
+    private void moveArrows() {
+        if (this.dropArchery.getValue().booleanValue() || !this.moveArrows.getValue().booleanValue() || !this.isReady()) {
+            return;
+        }
+        block0: for (int i = 36; i < 45; ++i) {
+            ItemStack is = mc.thePlayer.inventoryContainer.getSlot(i).getStack();
+            if (is == null || is.getItem() != Items.arrow) continue;
+            for (int j = 9; j < 36; ++j) {
+                if (mc.thePlayer.inventoryContainer.getSlot(j).getStack() != null) continue;
+                this.fakeOpen();
+                InventoryUtils.click(i, 0, true);
+                this.fakeClose();
+                this.timer.reset();
+                if (this.instant.getValue().booleanValue()) continue block0;
+                return;
             }
-            return true;
         }
-        return false;
     }
 
     private void fakeOpen() {
         if (!isInvOpen) {
-            timer.reset();
-            if (!invOnly.getValue() && sendInvPackets.getValue())
+            this.timer.reset();
+            if (!this.invOnly.getValue().booleanValue() && this.sendInvPackets.getValue().booleanValue()) {
                 PacketUtils.sendSilentPacket(new C16PacketClientStatus(C16PacketClientStatus.EnumState.OPEN_INVENTORY_ACHIEVEMENT));
+            }
             isInvOpen = true;
         }
     }
 
     private void fakeClose() {
         if (isInvOpen) {
-            if (!invOnly.getValue() && sendInvPackets.getValue())
+            if (!this.invOnly.getValue().booleanValue() && this.sendInvPackets.getValue().booleanValue()) {
                 PacketUtils.sendSilentPacket(new C0DPacketCloseWindow(mc.thePlayer.inventoryContainer.windowId));
+            }
             isInvOpen = false;
         }
     }
 
-    private void swap(int slot, int hSlot) {
-        fakeOpen();
-        InventoryUtils.swap(slot, hSlot);
-        fakeClose();
-        timer.reset();
+    private void swap(int slot, int hotbar) {
+        this.fakeOpen();
+        InventoryUtils.swap(slot, hotbar);
+        this.fakeClose();
+        this.timer.reset();
     }
 
     private boolean canContinue() {
-        return (invOnly.getValue() && !(mc.currentScreen instanceof GuiInventory)) || (notMoving.getValue() && MoveUtils.isMoving());
+        return this.invOnly.getValue() != false && !(mc.currentScreen instanceof GuiInventory) || this.notMoving.getValue() != false && MoveUtils.isMoving();
     }
 
-    @Getter
-    @AllArgsConstructor
-    private enum ItemType {
-        WEAPON(slotWeapon),
-        PICKAXE(slotPick),
-        AXE(slotAxe),
-        SHOVEL(slotShovel),
-        BLOCK(slotBlock),
-        BOW(slotBow),
-        GAPPLE(slotGapple),
-        POTION(slotPotion),
-        CLUTCH(slotClutch),
-        PROJECTILE(slotProjectile);
+    public static enum Category {
+        NONE("None", false, s -> false, s -> 0.0),
+        SWORD("Sword", true, s -> s.getItem() instanceof ItemSword, s -> ManagerModule.getDamageScore(s)),
+        BOW("Bow", true, s -> s.getItem() instanceof ItemBow, s -> ManagerModule.getBowScore(s)),
+        PICKAXE("Pickaxe", true, s -> s.getItem() instanceof ItemPickaxe, s -> ManagerModule.getToolScore(s)),
+        AXE("Axe", true, s -> s.getItem() instanceof ItemAxe, s -> ManagerModule.getToolScore(s)),
+        SHOVEL("Shovel", true, s -> s.getItem() instanceof ItemSpade, s -> ManagerModule.getToolScore(s)),
+        SHEARS("Shears", true, s -> s.getItem() instanceof ItemShears, s -> s.getMaxDamage() - s.getItemDamage()),
+        ANY_BLOCK("Any Block", false, ManagerModule::isPlaceableBlock, s -> s.stackSize),
+        SOFT_BLOCK("Soft Block", false, s -> ManagerModule.isPlaceableBlock(s) && ManagerModule.blockHardness(s) < 1.0f, s -> s.stackSize),
+        HARD_BLOCK("Hard Block", false, s -> ManagerModule.isPlaceableBlock(s) && ManagerModule.blockHardness(s) >= 1.0f, s -> s.stackSize),
+        HEALING("Healing", false, s -> s.getItem() instanceof ItemAppleGold, s -> s.stackSize + (s.getMetadata() > 0 ? 100 : 0)),
+        FOOD("Food", false, s -> s.getItem() instanceof ItemFood && !(s.getItem() instanceof ItemAppleGold), s -> ((ItemFood)s.getItem()).getHealAmount(s) * s.stackSize),
+        POTION("Potion", false, ManagerModule::isGoodPotion, s -> s.stackSize),
+        PEARL("Ender Pearl", false, s -> s.getItem() instanceof ItemEnderPearl, s -> s.stackSize),
+        PROJECTILE("Snowball / Egg", false, s -> s.getItem() instanceof ItemSnowball || s.getItem() instanceof ItemEgg, s -> s.stackSize),
+        ROD("Fishing Rod", true, s -> s.getItem() instanceof ItemFishingRod, s -> s.getMaxDamage() - s.getItemDamage()),
+        CLUTCH("Clutch (Water / Web)", false, s -> s.getItem() == Items.water_bucket || s.getItem() == Item.getItemFromBlock(Blocks.web), s -> s.getItem() == Items.water_bucket ? 1000.0 : (double)s.stackSize),
+        FIREBALL("Fireball", false, s -> s.getItem() instanceof ItemFireball, s -> s.stackSize),
+        TNT("TNT", false, s -> s.getItem() == Item.getItemFromBlock(Blocks.tnt), s -> s.stackSize);
 
-        private final NumberProperty setting;
+        private final String name;
+        final boolean keepsOnlyBest;
+        private final Predicate<ItemStack> matcher;
+        private final ToDoubleFunction<ItemStack> scorer;
 
-        public int getDesiredSlot() {
-            return setting.getValue().intValue() + 35;
+        private Category(String name, boolean keepsOnlyBest, Predicate<ItemStack> matcher, ToDoubleFunction<ItemStack> scorer) {
+            this.name = name;
+            this.keepsOnlyBest = keepsOnlyBest;
+            this.matcher = matcher;
+            this.scorer = scorer;
         }
 
-        public Slot getSlot() {
-            return mc.thePlayer.inventoryContainer.getSlot(getDesiredSlot());
+        boolean matches(ItemStack stack) {
+            return stack != null && stack.getItem() != null && this.matcher.test(stack);
         }
 
-        public ItemStack getStackInSlot() {
-            return getSlot().getStack();
+        double score(ItemStack stack) {
+            return stack == null ? Double.NEGATIVE_INFINITY : this.scorer.applyAsDouble(stack);
+        }
+
+        public String toString() {
+            return this.name;
         }
     }
 }

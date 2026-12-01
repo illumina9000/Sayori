@@ -1335,6 +1335,7 @@ public class EntityRenderer implements IResourceManagerReloadListener
                     }
                     else
                     {
+                        ddlc.yuri.utils.render.glass.LiquidGlass.invalidate();
                         this.mc.currentScreen.drawScreen(k1, l1, partialTicks);
                     }
                 }

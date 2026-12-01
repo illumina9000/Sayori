@@ -20,7 +20,7 @@ import org.lwjgl.opengl.GL11;
 import java.awt.*;
 import java.util.Random;
 
-@ModuleInfo(label = "8-Ball Pool", description = "Pool from Raven B4 ported to Yuri", category = ModuleCategory.MISC)
+@ModuleInfo(label = "8-Ball Pool", description = "Pool from Raven B4 ported to Sayori", category = ModuleCategory.MISC)
 public final class PoolModule extends Module {
 
     private static final double PL = 3.4, PW = 1.7;

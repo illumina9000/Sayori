@@ -103,43 +103,48 @@ public final class ImageRendererModule extends Module {
     }
 
     private void render() {
-        int currentSize = size.getValue().intValue();
-        draggable.setWidth(currentSize);
-        draggable.setHeight(currentSize);
+        DragUtils.begin(this.draggable);
+        try {
+            int currentSize = size.getValue().intValue();
+            draggable.setWidth(currentSize);
+            draggable.setHeight(currentSize);
 
-        int renderX;
-        int renderY;
+            int renderX;
+            int renderY;
 
-        if (dvdBounce.getValue()) {
-            updateDvdBounce(currentSize);
-            renderX = (int) dvdX;
-            renderY = (int) dvdY;
-        } else {
-            dvdInitialized = false;
-            renderX = (int) draggable.getX();
-            renderY = (int) draggable.getY();
-        }
-
-        Images selectedMode = image.getValue();
-
-        if (selectedMode == Images.CUSTOM) {
-            updateCustomTexture(customUrl.getValue());
-
-            if (customGifTexture != null && customGifTexture.getFrameCount() > 0) {
-                RoundedUtils.drawRoundedGif(customGifTexture, renderX, renderY, currentSize, currentSize, 6f);
-            } else if (customTextureLocation != null) {
-                RoundedUtils.drawRoundedImage(customTextureLocation, renderX, renderY, currentSize, currentSize, 6f);
+            if (dvdBounce.getValue()) {
+                updateDvdBounce(currentSize);
+                renderX = (int) dvdX;
+                renderY = (int) dvdY;
+            } else {
+                dvdInitialized = false;
+                renderX = (int) draggable.getX();
+                renderY = (int) draggable.getY();
             }
-        } else if (selectedMode.isGif) {
-            updatePresetGif(selectedMode);
 
-            if (presetGifTexture != null && presetGifTexture.getFrameCount() > 0) {
-                RoundedUtils.drawRoundedGif(presetGifTexture, renderX, renderY, currentSize, currentSize, 6f);
+            Images selectedMode = image.getValue();
+
+            if (selectedMode == Images.CUSTOM) {
+                updateCustomTexture(customUrl.getValue());
+
+                if (customGifTexture != null && customGifTexture.getFrameCount() > 0) {
+                    RoundedUtils.drawRoundedGif(customGifTexture, renderX, renderY, currentSize, currentSize, 6f);
+                } else if (customTextureLocation != null) {
+                    RoundedUtils.drawRoundedImage(customTextureLocation, renderX, renderY, currentSize, currentSize, 6f);
+                }
+            } else if (selectedMode.isGif) {
+                updatePresetGif(selectedMode);
+
+                if (presetGifTexture != null && presetGifTexture.getFrameCount() > 0) {
+                    RoundedUtils.drawRoundedGif(presetGifTexture, renderX, renderY, currentSize, currentSize, 6f);
+                }
+            } else {
+                String imageName = selectedMode.toString().toLowerCase().replace(" ", "_");
+                ResourceLocation imageLocation = new ResourceLocation("yuri/images/" + imageName + ".png");
+                RoundedUtils.drawRoundedImage(imageLocation, renderX, renderY, currentSize, currentSize, 6f);
             }
-        } else {
-            String imageName = selectedMode.toString().toLowerCase().replace(" ", "_");
-            ResourceLocation imageLocation = new ResourceLocation("yuri/images/" + imageName + ".png");
-            RoundedUtils.drawRoundedImage(imageLocation, renderX, renderY, currentSize, currentSize, 6f);
+        } finally {
+            DragUtils.end();
         }
     }
 

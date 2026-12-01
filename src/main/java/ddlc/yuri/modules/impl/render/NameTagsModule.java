@@ -34,7 +34,7 @@ public class NameTagsModule extends Module {
     public final Property<Boolean> customFont = new Property<>("Custom Font", false);
     public final NumberProperty scale = new NumberProperty("Scale", 1.0, 0.5, 2.0, 0.1);
 
-    private static final String CLIENT_NAME = "Yuri";
+    private static final String CLIENT_NAME = "Sayori";
     private static final String CLIENT_TAG = System.getProperty("user.name", "unlegit");
     private static final int FONT_SIZE = 16;
     private static final int BADGE_PADDING = 4;

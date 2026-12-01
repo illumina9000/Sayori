@@ -147,7 +147,7 @@ public class CsgoClickGui extends GuiScreen {
                 unsigned(CsgoTheme.scheme(1f)),
                 unsigned(CsgoTheme.scheme(1f)),
                 unsigned(CsgoTheme.scheme(0f)));
-        CsgoWidgets.addText(x + CsgoTheme.s(6f) * 2f, y + h / 1.7f - CsgoTheme.fontSize() / 2f - 2f, CsgoTheme.scheme(1f), "Yuri");
+        CsgoWidgets.addText(x + CsgoTheme.s(6f) * 2f, y + h / 1.7f - CsgoTheme.fontSize() / 2f - 2f, CsgoTheme.scheme(1f), "Sayori");
         ImGui.endChild();
     }
 

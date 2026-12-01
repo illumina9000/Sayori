@@ -67,6 +67,16 @@ public class GuiButton extends Gui
 
     public void drawButton(Minecraft mc, int mouseX, int mouseY)
     {
+        if (this.visible && ddlc.yuri.utils.render.glass.GlassWidgets.buttonBackground(this, this.xPosition, this.yPosition, this.width, this.height, mouseX, mouseY))
+        {
+            this.hovered = mouseX >= this.xPosition && mouseY >= this.yPosition && mouseX < this.xPosition + this.width && mouseY < this.yPosition + this.height;
+            ddlc.yuri.utils.render.glass.GlassWidgets.beginMute();
+            this.mouseDragged(mc, mouseX, mouseY);
+            ddlc.yuri.utils.render.glass.GlassWidgets.endMute();
+            ddlc.yuri.utils.render.glass.GlassWidgets.buttonForeground(this, this.xPosition, this.yPosition, this.width, this.height);
+            return;
+        }
+
         if (this.visible)
         {
             if (!CustomMinecraftModule.isStyleActive(CustomMinecraftModule.guiButtons))

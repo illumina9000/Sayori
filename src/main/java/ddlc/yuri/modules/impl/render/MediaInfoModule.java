@@ -31,7 +31,7 @@ public class MediaInfoModule extends Module implements IMinecraft {
     public final Property<Boolean> useCustomFont = new Property<>("Use Custom Font", true);
 
     private enum Mode {
-        YURI("Yuri"),
+        YURI("Sayori"),
         PULSIVE("Pulsive");
 
         public final String name;
@@ -174,19 +174,24 @@ public class MediaInfoModule extends Module implements IMinecraft {
     }
 
     private void render(boolean shaderPass) {
-        if (!tracker.isSupported()) {
-            component.setWidth(0);
-            component.setHeight(0);
-            return;
-        }
+        DragUtils.begin(this.component);
+        try {
+            if (!tracker.isSupported()) {
+                component.setWidth(0);
+                component.setHeight(0);
+                return;
+            }
 
-        switch (mode.getValue()) {
-            case YURI:
-                renderYuri(shaderPass);
-                break;
-            case PULSIVE:
-                renderPulsive(shaderPass);
-                break;
+            switch (mode.getValue()) {
+                case YURI:
+                    renderYuri(shaderPass);
+                    break;
+                case PULSIVE:
+                    renderPulsive(shaderPass);
+                    break;
+            }
+        } finally {
+            DragUtils.end();
         }
     }
 

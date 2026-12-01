@@ -5,7 +5,7 @@ import ddlc.yuri.modules.Module;
 import ddlc.yuri.modules.ModuleCategory;
 import ddlc.yuri.modules.ModuleInfo;
 
-@ModuleInfo(label = "Custom Minecraft", description = "Uses Yuri themed UI rather than default vanilla", category = ModuleCategory.RENDER, enabledByDefault = true)
+@ModuleInfo(label = "Custom Minecraft", description = "Uses Sayori themed UI rather than default vanilla", category = ModuleCategory.RENDER, enabledByDefault = true)
 public class CustomMinecraftModule extends Module {
 
     public static Property<Boolean> chat = new Property<>("Chat", true);

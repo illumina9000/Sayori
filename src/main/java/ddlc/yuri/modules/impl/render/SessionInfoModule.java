@@ -26,7 +26,7 @@ public class SessionInfoModule extends Module implements IMinecraft {
 
     private enum Mode {
         PULSIVE("Pulsive"),
-        YURI("Yuri");
+        YURI("Sayori");
 
         public final String name;
 
@@ -105,149 +105,159 @@ public class SessionInfoModule extends Module implements IMinecraft {
     }
 
     public void renderPulsive() {
-        FontAdapter bold = font("sf-bold", 18);
-        FontAdapter regular = font("sf", 18);
-        FontAdapter body = font("sf", 16);
-        FontAdapter timeFont = font("sf-bold", 24);
-        if (bold == null || regular == null || body == null || timeFont == null) return;
+        DragUtils.begin(this.component);
+        try {
+            FontAdapter bold = font("sf-bold", 18);
+            FontAdapter regular = font("sf", 18);
+            FontAdapter body = font("sf", 16);
+            FontAdapter timeFont = font("sf-bold", 24);
+            if (bold == null || regular == null || body == null || timeFont == null) return;
 
-        String sessionWord = "session";
-        String infoWord = "information";
-        String timeText = formatTime(SessionStatsManager.getSessionMs());
-        String killsText = "You have gotten " + SessionStatsManager.getKills() + " kills";
-        String deathsText = "You have died " + SessionStatsManager.getDeaths() + " times";
-        String winsText = "Games won " + SessionStatsManager.getWins() + " times";
+            String sessionWord = "session";
+            String infoWord = "information";
+            String timeText = formatTime(SessionStatsManager.getSessionMs());
+            String killsText = "You have gotten " + SessionStatsManager.getKills() + " kills";
+            String deathsText = "You have died " + SessionStatsManager.getDeaths() + " times";
+            String winsText = "Games won " + SessionStatsManager.getWins() + " times";
 
-        float sessionWidth = bold.width(sessionWord);
-        float infoWidth = regular.width(infoWord);
-        float titleWidth = sessionWidth + infoWidth;
-        float titleHeight = Math.max(bold.height(), regular.height());
+            float sessionWidth = bold.width(sessionWord);
+            float infoWidth = regular.width(infoWord);
+            float titleWidth = sessionWidth + infoWidth;
+            float titleHeight = Math.max(bold.height(), regular.height());
 
-        float timeWidth = timeFont.width(timeText);
-        float timeHeight = timeFont.height();
+            float timeWidth = timeFont.width(timeText);
+            float timeHeight = timeFont.height();
 
-        float killsWidth = body.width(killsText);
-        float deathsWidth = body.width(deathsText);
-        float winsWidth = body.width(winsText);
-        float lineHeight = body.height();
+            float killsWidth = body.width(killsText);
+            float deathsWidth = body.width(deathsText);
+            float winsWidth = body.width(winsText);
+            float lineHeight = body.height();
 
-        float contentWidth = Math.max(titleWidth, Math.max(timeWidth,
-                Math.max(killsWidth, Math.max(deathsWidth, winsWidth))));
+            float contentWidth = Math.max(titleWidth, Math.max(timeWidth,
+                    Math.max(killsWidth, Math.max(deathsWidth, winsWidth))));
 
-        float headerHeight = titleHeight + HEADER_PADDING_Y * 2;
-        float bodyContentHeight = timeHeight + GAP_TIME + lineHeight + GAP_LINE
-                + lineHeight + GAP_LINE + lineHeight;
+            float headerHeight = titleHeight + HEADER_PADDING_Y * 2;
+            float bodyContentHeight = timeHeight + GAP_TIME + lineHeight + GAP_LINE
+                    + lineHeight + GAP_LINE + lineHeight;
 
-        float width = Math.max(MIN_WIDTH, contentWidth + PADDING_X * 2);
-        float bodyHeight = GAP_HEADER_TIME + bodyContentHeight + PADDING_Y;
-        float totalHeight = headerHeight + bodyHeight;
+            float width = Math.max(MIN_WIDTH, contentWidth + PADDING_X * 2);
+            float bodyHeight = GAP_HEADER_TIME + bodyContentHeight + PADDING_Y;
+            float totalHeight = headerHeight + bodyHeight;
 
-        component.setWidth(width);
-        component.setHeight(totalHeight);
+            component.setWidth(width);
+            component.setHeight(totalHeight);
 
-        ScaledResolution sr = new ScaledResolution(mc);
-        float x = (float) component.getX();
-        float y = (float) component.getY();
-        if (x > sr.getScaledWidth()) x = sr.getScaledWidth() - width;
-        if (y > sr.getScaledHeight()) y = sr.getScaledHeight() - totalHeight;
+            ScaledResolution sr = new ScaledResolution(mc);
+            float x = (float) component.getX();
+            float y = (float) component.getY();
+            if (x > sr.getScaledWidth()) x = sr.getScaledWidth() - width;
+            if (y > sr.getScaledHeight()) y = sr.getScaledHeight() - totalHeight;
 
-        RoundedUtils.drawCustomRoundedRect(x, y, width, headerHeight, RADIUS,
-                true, true, false, false, HEADER_COLOR);
+            RoundedUtils.drawCustomRoundedRect(x, y, width, headerHeight, RADIUS,
+                    true, true, false, false, HEADER_COLOR);
 
-        float seamFixOffset = 1.35f;
-        RoundedUtils.drawCustomRoundedRect(x, y + headerHeight + seamFixOffset, width, bodyHeight + seamFixOffset, RADIUS,
-                false, false, true, true, BODY_COLOR);
+            float seamFixOffset = 1.35f;
+            RoundedUtils.drawCustomRoundedRect(x, y + headerHeight + seamFixOffset, width, bodyHeight + seamFixOffset, RADIUS,
+                    false, false, true, true, BODY_COLOR);
 
-        float cx = x + width / 2f;
-        float titleX = cx - titleWidth / 2f;
-        float titleY = y + HEADER_PADDING_Y;
-        bold.draw(sessionWord, titleX, titleY, WHITE_RGB);
-        regular.draw(infoWord, titleX + sessionWidth, titleY, TEXT_SECONDARY_RGB);
+            float cx = x + width / 2f;
+            float titleX = cx - titleWidth / 2f;
+            float titleY = y + HEADER_PADDING_Y;
+            bold.draw(sessionWord, titleX, titleY, WHITE_RGB);
+            regular.draw(infoWord, titleX + sessionWidth, titleY, TEXT_SECONDARY_RGB);
 
-        float leftX = x + PADDING_X;
-        float cursorY = y + headerHeight + GAP_HEADER_TIME;
+            float leftX = x + PADDING_X;
+            float cursorY = y + headerHeight + GAP_HEADER_TIME;
 
-        timeFont.draw(timeText, leftX, cursorY, WHITE_RGB);
-        cursorY += timeHeight + GAP_TIME;
+            timeFont.draw(timeText, leftX, cursorY, WHITE_RGB);
+            cursorY += timeHeight + GAP_TIME;
 
-        body.draw(killsText, leftX, cursorY, TEXT_TERTIARY_RGB);
-        cursorY += lineHeight + GAP_LINE;
+            body.draw(killsText, leftX, cursorY, TEXT_TERTIARY_RGB);
+            cursorY += lineHeight + GAP_LINE;
 
-        body.draw(deathsText, leftX, cursorY, TEXT_TERTIARY_RGB);
-        cursorY += lineHeight + GAP_LINE;
+            body.draw(deathsText, leftX, cursorY, TEXT_TERTIARY_RGB);
+            cursorY += lineHeight + GAP_LINE;
 
-        body.draw(winsText, leftX, cursorY, TEXT_TERTIARY_RGB);
+            body.draw(winsText, leftX, cursorY, TEXT_TERTIARY_RGB);
+        } finally {
+            DragUtils.end();
+        }
     }
 
     public void renderYuri() {
-        FontAdapter title = font("sf-bold", 20);
-        FontAdapter welcome = font("sf-bold", 22);
-        FontAdapter body = font("sf", 16);
-        if (title == null || welcome == null || body == null) return;
+        DragUtils.begin(this.component);
+        try {
+            FontAdapter title = font("sf-bold", 20);
+            FontAdapter welcome = font("sf-bold", 22);
+            FontAdapter body = font("sf", 16);
+            if (title == null || welcome == null || body == null) return;
 
-        String titleText = "Session Info";
-        String welcomeText = "Welcome, " + mc.getSession().getUsername() + "!";
-        String singleplayerText = "No stats to render.";
-        String killsText = "You have " + SessionStatsManager.getKills() + " kills and "
-                + SessionStatsManager.getDeaths() + " deaths.";
-        String timeText = "You have been playing for "
-                + formatTimeYuri(SessionStatsManager.getSessionMs()) + ".";
-        String serverText = "Server: " + getServerName();
+            String titleText = "Session Info";
+            String welcomeText = "Welcome, " + mc.getSession().getUsername() + "!";
+            String singleplayerText = "No stats to render.";
+            String killsText = "You have " + SessionStatsManager.getKills() + " kills and "
+                    + SessionStatsManager.getDeaths() + " deaths.";
+            String timeText = "You have been playing for "
+                    + formatTimeYuri(SessionStatsManager.getSessionMs()) + ".";
+            String serverText = "Server: " + getServerName();
 
-        float titleWidth = title.width(titleText);
-        float welcomeWidth = welcome.width(welcomeText);
-        float singleplayerWidth = body.width(singleplayerText);
-        float killsWidth = body.width(killsText);
-        float timeWidth = body.width(timeText);
-        float serverWidth = body.width(serverText);
+            float titleWidth = title.width(titleText);
+            float welcomeWidth = welcome.width(welcomeText);
+            float singleplayerWidth = body.width(singleplayerText);
+            float killsWidth = body.width(killsText);
+            float timeWidth = body.width(timeText);
+            float serverWidth = body.width(serverText);
 
-        float contentWidth = Math.max(titleWidth, Math.max(welcomeWidth, Math.max(killsWidth,
-                Math.max(timeWidth, serverWidth))));
-        float width = Math.max(MIN_WIDTH, contentWidth + PADDING_X * 2);
+            float contentWidth = Math.max(titleWidth, Math.max(welcomeWidth, Math.max(killsWidth,
+                    Math.max(timeWidth, serverWidth))));
+            float width = Math.max(MIN_WIDTH, contentWidth + PADDING_X * 2);
 
-        float titleHeight = title.height();
-        float welcomeHeight = welcome.height();
-        float lineHeight = body.height();
+            float titleHeight = title.height();
+            float welcomeHeight = welcome.height();
+            float lineHeight = body.height();
 
-        float gapTitleWelcome = 10f;
-        float gapWelcomeKills = 8f;
-        float gapLine = 6f;
-        float gapKillsServer = 14f;
+            float gapTitleWelcome = 10f;
+            float gapWelcomeKills = 8f;
+            float gapLine = 6f;
+            float gapKillsServer = 14f;
 
-        float height = PADDING_Y * 2 + titleHeight + gapTitleWelcome + welcomeHeight + gapWelcomeKills
-                + lineHeight + gapLine + lineHeight + gapLine + lineHeight + gapKillsServer;
+            float height = PADDING_Y * 2 + titleHeight + gapTitleWelcome + welcomeHeight + gapWelcomeKills
+                    + lineHeight + gapLine + lineHeight + gapLine + lineHeight + gapKillsServer;
 
-        component.setWidth(width);
-        component.setHeight(height);
+            component.setWidth(width);
+            component.setHeight(height);
 
-        ScaledResolution sr = new ScaledResolution(mc);
-        float x = (float) component.getX();
-        float y = (float) component.getY();
-        if (x > sr.getScaledWidth()) x = sr.getScaledWidth() - width;
-        if (y > sr.getScaledHeight()) y = sr.getScaledHeight() - height;
+            ScaledResolution sr = new ScaledResolution(mc);
+            float x = (float) component.getX();
+            float y = (float) component.getY();
+            if (x > sr.getScaledWidth()) x = sr.getScaledWidth() - width;
+            if (y > sr.getScaledHeight()) y = sr.getScaledHeight() - height;
 
-        RoundedUtils.drawRoundOutline(x, y, width, height, RADIUS, -0.4f, BG_COLOR,
-                ColorManager.getColor());
+            RoundedUtils.drawRoundOutline(x, y, width, height, RADIUS, -0.4f, BG_COLOR,
+                    ColorManager.getColor());
 
-        float cx = x + width / 2f;
-        float cursorY = y + PADDING_Y;
+            float cx = x + width / 2f;
+            float cursorY = y + PADDING_Y;
 
-        title.draw(titleText, cx - titleWidth / 2f, cursorY, WHITE_RGB);
-        cursorY += getServerName().equals("Singleplayer") ? titleHeight + gapTitleWelcome + 10f : titleHeight + gapTitleWelcome;
+            title.draw(titleText, cx - titleWidth / 2f, cursorY, WHITE_RGB);
+            cursorY += getServerName().equals("Singleplayer") ? titleHeight + gapTitleWelcome + 10f : titleHeight + gapTitleWelcome;
 
-        welcome.draw(welcomeText, cx - welcomeWidth / 2f, cursorY, WHITE_RGB);
-        cursorY += welcomeHeight + gapWelcomeKills;
+            welcome.draw(welcomeText, cx - welcomeWidth / 2f, cursorY, WHITE_RGB);
+            cursorY += welcomeHeight + gapWelcomeKills;
 
-        if (getServerName().equals("Singleplayer")) {
-            body.draw(singleplayerText, cx - singleplayerWidth / 2f, cursorY, TEXT_SECONDARY_RGB);
-        } else {
-            body.draw(killsText, cx - killsWidth / 2f, cursorY, TEXT_SECONDARY_RGB);
-            cursorY += lineHeight + gapLine;
+            if (getServerName().equals("Singleplayer")) {
+                body.draw(singleplayerText, cx - singleplayerWidth / 2f, cursorY, TEXT_SECONDARY_RGB);
+            } else {
+                body.draw(killsText, cx - killsWidth / 2f, cursorY, TEXT_SECONDARY_RGB);
+                cursorY += lineHeight + gapLine;
 
-            body.draw(timeText, cx - timeWidth / 2f, cursorY, TEXT_SECONDARY_RGB);
-            cursorY += lineHeight + gapKillsServer;
+                body.draw(timeText, cx - timeWidth / 2f, cursorY, TEXT_SECONDARY_RGB);
+                cursorY += lineHeight + gapKillsServer;
 
-            body.draw(serverText, cx - serverWidth / 2f, cursorY, TEXT_SECONDARY_RGB);
+                body.draw(serverText, cx - serverWidth / 2f, cursorY, TEXT_SECONDARY_RGB);
+            }
+        } finally {
+            DragUtils.end();
         }
     }
 

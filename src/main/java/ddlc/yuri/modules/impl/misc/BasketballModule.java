@@ -17,7 +17,7 @@ import org.lwjgl.opengl.GL11;
 import java.util.ArrayList;
 import java.util.List;
 
-@ModuleInfo(label = "Basketball", description = "Basketball from Raven B4 ported to Yuri", category = ModuleCategory.MISC)
+@ModuleInfo(label = "Basketball", description = "Basketball from Raven B4 ported to Sayori", category = ModuleCategory.MISC)
 public final class BasketballModule extends Module {
 
     private final NumberProperty power = new NumberProperty("Power", 1.0, 0.4, 2.0, 0.05);

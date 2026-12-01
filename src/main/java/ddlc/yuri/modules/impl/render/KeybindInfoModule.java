@@ -107,99 +107,104 @@ public class KeybindInfoModule extends Module implements IMinecraft {
     }
 
     private void render(boolean shaderPass) {
-        updateAnimations();
+        DragUtils.begin(this.component);
+        try {
+            updateAnimations();
 
-        List<Module> renderModules = new ArrayList<>(animationProgress.keySet());
-        renderModules.sort(Comparator.comparing(Module::getLabel, String.CASE_INSENSITIVE_ORDER));
+            List<Module> renderModules = new ArrayList<>(animationProgress.keySet());
+            renderModules.sort(Comparator.comparing(Module::getLabel, String.CASE_INSENSITIVE_ORDER));
 
-        FontAdapter titleFont = FontAdapter.of("sf-bold", 18, useCustomFont.getValue());
-        FontAdapter rowFont = FontAdapter.of("sf", 15, useCustomFont.getValue());
-        if (titleFont == null || rowFont == null) return;
+            FontAdapter titleFont = FontAdapter.of("sf-bold", 18, useCustomFont.getValue());
+            FontAdapter rowFont = FontAdapter.of("sf", 15, useCustomFont.getValue());
+            if (titleFont == null || rowFont == null) return;
 
-        String titleText = "Keybind Info";
-        float titleWidth = titleFont.width(titleText);
-        float titleHeight = titleFont.height();
-        float rowHeight = rowFont.height();
+            String titleText = "Keybind Info";
+            float titleWidth = titleFont.width(titleText);
+            float titleHeight = titleFont.height();
+            float rowHeight = rowFont.height();
 
-        String emptyText = "No modules enabled";
-        float emptyWidth = rowFont.width(emptyText);
-        boolean showEmpty = renderModules.isEmpty();
+            String emptyText = "No modules enabled";
+            float emptyWidth = rowFont.width(emptyText);
+            boolean showEmpty = renderModules.isEmpty();
 
-        float contentWidth = titleWidth;
-        if (showEmpty) {
-            contentWidth = Math.max(contentWidth, emptyWidth);
-        } else {
+            float contentWidth = titleWidth;
+            if (showEmpty) {
+                contentWidth = Math.max(contentWidth, emptyWidth);
+            } else {
+                for (Module module : renderModules) {
+                    float labelWidth = rowFont.width(module.getLabel());
+                    float keyWidth = rowFont.width(getKeyName(module));
+                    contentWidth = Math.max(contentWidth, labelWidth + GAP_LABEL_KEY + keyWidth);
+                }
+            }
+
+            float width = Math.max(MIN_WIDTH, contentWidth + PADDING_X * 2);
+
+            float listHeight;
+            if (showEmpty) {
+                listHeight = rowHeight;
+            } else {
+                listHeight = 0f;
+                for (Module module : renderModules) {
+                    listHeight += (rowHeight + GAP_ROW) * animationProgress.get(module);
+                }
+                listHeight = Math.max(0f, listHeight - GAP_ROW);
+            }
+
+            float height = PADDING_Y * 2 + titleHeight + GAP_TITLE_LIST + listHeight;
+
+            component.setWidth(width);
+            component.setHeight(height);
+
+            ScaledResolution sr = new ScaledResolution(mc);
+            float x = (float) component.getX();
+            float y = (float) component.getY();
+            if (x > sr.getScaledWidth()) x = sr.getScaledWidth() - width;
+            if (y > sr.getScaledHeight()) y = sr.getScaledHeight() - height;
+
+            RoundedUtils.drawRoundOutline(x, y, width, height, RADIUS, -0.4f, BG_COLOR, ColorManager.getColor());
+
+            if (shaderPass) return;
+
+            float cx = x + width / 2f;
+            float cursorY = y + PADDING_Y;
+
+            titleFont.draw(titleText, cx - titleWidth / 2f, cursorY, WHITE_RGB);
+            cursorY += titleHeight + GAP_TITLE_LIST;
+
+            if (showEmpty) {
+                rowFont.draw(emptyText, cx - emptyWidth / 2f, cursorY, TEXT_TERTIARY_RGB);
+                return;
+            }
+
+            float leftX = x + PADDING_X;
+            float rightX = x + width - PADDING_X * 2.0f;
+
             for (Module module : renderModules) {
-                float labelWidth = rowFont.width(module.getLabel());
-                float keyWidth = rowFont.width(getKeyName(module));
-                contentWidth = Math.max(contentWidth, labelWidth + GAP_LABEL_KEY + keyWidth);
+                float progress = animationProgress.get(module);
+                if (progress > 0.08f) {
+                    float rowAlpha = Math.min(1f, progress);
+                    float slideOffset = (1f - progress) * SLIDE_DISTANCE;
+
+                    String label = module.getLabel();
+                    String keyName = getKeyName(module);
+                    float keyWidth = rowFont.width(keyName);
+
+                    float boxWidth = KEY_BOX_PADDING_X + 5.0f;
+                    float boxHeight = rowHeight + KEY_BOX_PADDING_Y;
+                    float boxX = rightX - 5.0f - KEY_BOX_PADDING_X + slideOffset + 4.0f;
+                    float boxY = cursorY - KEY_BOX_PADDING_Y + 1.5f;
+
+                    RoundedUtils.drawRoundedRect(boxX, boxY, boxWidth, boxHeight, 2, withAlpha(HIGHLIGHT_BG_COLOR, rowAlpha));
+
+                    rowFont.draw(label, leftX - slideOffset, cursorY, withAlpha(TEXT_SECONDARY_RGB, rowAlpha));
+                    rowFont.draw(keyName, rightX - keyWidth + slideOffset, cursorY, withAlpha(TEXT_TERTIARY_RGB, rowAlpha));
+                }
+
+                cursorY += (rowHeight + GAP_ROW) * progress;
             }
-        }
-
-        float width = Math.max(MIN_WIDTH, contentWidth + PADDING_X * 2);
-
-        float listHeight;
-        if (showEmpty) {
-            listHeight = rowHeight;
-        } else {
-            listHeight = 0f;
-            for (Module module : renderModules) {
-                listHeight += (rowHeight + GAP_ROW) * animationProgress.get(module);
-            }
-            listHeight = Math.max(0f, listHeight - GAP_ROW);
-        }
-
-        float height = PADDING_Y * 2 + titleHeight + GAP_TITLE_LIST + listHeight;
-
-        component.setWidth(width);
-        component.setHeight(height);
-
-        ScaledResolution sr = new ScaledResolution(mc);
-        float x = (float) component.getX();
-        float y = (float) component.getY();
-        if (x > sr.getScaledWidth()) x = sr.getScaledWidth() - width;
-        if (y > sr.getScaledHeight()) y = sr.getScaledHeight() - height;
-
-        RoundedUtils.drawRoundOutline(x, y, width, height, RADIUS, -0.4f, BG_COLOR, ColorManager.getColor());
-
-        if (shaderPass) return;
-
-        float cx = x + width / 2f;
-        float cursorY = y + PADDING_Y;
-
-        titleFont.draw(titleText, cx - titleWidth / 2f, cursorY, WHITE_RGB);
-        cursorY += titleHeight + GAP_TITLE_LIST;
-
-        if (showEmpty) {
-            rowFont.draw(emptyText, cx - emptyWidth / 2f, cursorY, TEXT_TERTIARY_RGB);
-            return;
-        }
-
-        float leftX = x + PADDING_X;
-        float rightX = x + width - PADDING_X * 2.0f;
-
-        for (Module module : renderModules) {
-            float progress = animationProgress.get(module);
-            if (progress > 0.08f) {
-                float rowAlpha = Math.min(1f, progress);
-                float slideOffset = (1f - progress) * SLIDE_DISTANCE;
-
-                String label = module.getLabel();
-                String keyName = getKeyName(module);
-                float keyWidth = rowFont.width(keyName);
-
-                float boxWidth = KEY_BOX_PADDING_X + 5.0f;
-                float boxHeight = rowHeight + KEY_BOX_PADDING_Y;
-                float boxX = rightX - 5.0f - KEY_BOX_PADDING_X + slideOffset + 4.0f;
-                float boxY = cursorY - KEY_BOX_PADDING_Y + 1.5f;
-
-                RoundedUtils.drawRoundedRect(boxX, boxY, boxWidth, boxHeight, 2, withAlpha(HIGHLIGHT_BG_COLOR, rowAlpha));
-
-                rowFont.draw(label, leftX - slideOffset, cursorY, withAlpha(TEXT_SECONDARY_RGB, rowAlpha));
-                rowFont.draw(keyName, rightX - keyWidth + slideOffset, cursorY, withAlpha(TEXT_TERTIARY_RGB, rowAlpha));
-            }
-
-            cursorY += (rowHeight + GAP_ROW) * progress;
+        } finally {
+            DragUtils.end();
         }
     }
 

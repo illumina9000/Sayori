@@ -1,24 +1,33 @@
+/*
+ * Decompiled with CFR 0.152.
+ */
 package ddlc.yuri.api.gui.click.atmosphere.config;
 
+import ddlc.yuri.utils.render.glass.LiquidGlass;
+import ddlc.yuri.utils.render.glass.Shape;
 import ddlc.yuri.api.font.CustomFontRenderer;
 import ddlc.yuri.api.gui.click.atmosphere.AtmosphereDraw;
 import ddlc.yuri.api.gui.click.atmosphere.AtmospherePalette;
+import ddlc.yuri.api.gui.click.atmosphere.config.ConfigEntry;
+import ddlc.yuri.api.gui.click.atmosphere.config.ConfigTab;
 import ddlc.yuri.utils.misc.Timer;
+import java.util.function.Consumer;
 import org.lwjgl.input.Keyboard;
 
-public class ConfigTextField extends ConfigEntry {
-
+public class ConfigTextField
+extends ConfigEntry {
     private final Timer backspace = new Timer();
-
+    private final Consumer<String> onSubmit;
     private String value = "";
     private boolean focused;
 
-    public ConfigTextField(String name, ConfigTab parent) {
-        super(name, parent);
+    public ConfigTextField(String string, ConfigTab configTab, Consumer<String> consumer) {
+        super(string, configTab);
+        this.onSubmit = consumer;
     }
 
     public String getValue() {
-        return value == null ? "" : value;
+        return this.value == null ? "" : this.value;
     }
 
     @Override
@@ -28,64 +37,68 @@ public class ConfigTextField extends ConfigEntry {
 
     @Override
     public boolean cancelInteraction() {
-        if (!this.focused) return false;
-
+        if (!this.focused) {
+            return false;
+        }
         this.focused = false;
-
         return true;
     }
 
     @Override
     protected String label() {
-        return this.focused ? this.getName() : this.getName() + ":";
+        return this.focused ? "Name:" : "+ " + this.getName();
     }
 
     @Override
-    public void render(float panelX, float rowY, float width, boolean hovered, int accent, float alpha) {
-        super.render(panelX, rowY, width, hovered, accent, alpha);
-
-        if (!this.focused) return;
-
-        if (Keyboard.isKeyDown(Keyboard.KEY_BACK) && this.backspace.hasTimeElapsed(100, true)
-                && !this.value.isEmpty()) {
+    public void render(float f, float f2, float f3, boolean bl, int n, float f4) {
+        if (this.focused && this.layout.glass) {
+            float s = this.layout.scale;
+            float fh = this.height() - 3.0f * s;
+            LiquidGlass.shape(f + this.layout.inset * 1.5f, f2 + 1.5f * s, f3 - this.layout.inset * 3.0f, fh, fh / 2.0f, Shape.FIELD_FOCUS, f4);
+        }
+        super.render(f, f2, f3, bl, n, f4);
+        if (!this.focused) {
+            return;
+        }
+        if (Keyboard.isKeyDown(14) && this.backspace.hasTimeElapsed(100.0, true) && !this.value.isEmpty()) {
             this.value = this.value.substring(0, this.value.length() - 1);
         }
-
-        CustomFontRenderer font = this.layout.font();
-
-        String text = this.value + (((System.currentTimeMillis() / 400) % 2 == 0) ? "|" : "");
-
-        AtmosphereDraw.value(font, text, panelX + width - this.layout.padX,
-                AtmosphereDraw.labelY(font, rowY, this.height()),
-                AtmospherePalette.fade(AtmospherePalette.argb(AtmospherePalette.TEXT_VALUE), alpha));
+        CustomFontRenderer customFontRenderer = this.layout.font();
+        String string = System.currentTimeMillis() / 400L % 2L == 0L ? "|" : "";
+        String string2 = this.value.isEmpty() ? "type, Enter to save" + string : this.value + string;
+        int n2 = this.value.isEmpty() ? AtmospherePalette.argb(AtmospherePalette.ROW_RAIL_OFF) : AtmospherePalette.argb(AtmospherePalette.TEXT_VALUE);
+        AtmosphereDraw.value(customFontRenderer, string2, f + f3 - this.layout.padX, AtmosphereDraw.labelY(customFontRenderer, f2, this.height()), AtmospherePalette.fade(n2, f4));
     }
 
     @Override
-    public void mouseClicked(int mouseX, int mouseY, int mouseButton) {
-        if (mouseButton != 0) return;
-
+    public void mouseClicked(int n, int n2, int n3) {
+        if (n3 != 0) {
+            return;
+        }
         this.focused = !this.focused;
-
-        this.parent.setSelectedConfig(this.focused ? this : null);
     }
 
     @Override
-    public void keyTyped(char typedChar, int keyCode) {
-        if (!this.focused) return;
-
-        if (keyCode == Keyboard.KEY_ESCAPE || keyCode == Keyboard.KEY_RETURN) {
+    public void keyTyped(char c, int n) {
+        if (!this.focused) {
+            return;
+        }
+        if (n == 28) {
             this.focused = false;
-            this.parent.setSelectedConfig(null);
-        } else if (keyCode != Keyboard.KEY_BACK && !isIgnoredKey(keyCode)) {
-            this.value += typedChar;
+            String string = this.getValue().trim();
+            this.value = "";
+            if (!string.isEmpty()) {
+                this.onSubmit.accept(string);
+            }
+        } else if (n == 1) {
+            this.focused = false;
+        } else if (n != 14 && ConfigTextField.isFileNameChar(c)) {
+            this.value = this.value + c;
         }
     }
 
-    private static boolean isIgnoredKey(int keyCode) {
-        return keyCode == Keyboard.KEY_RCONTROL
-                || keyCode == Keyboard.KEY_LCONTROL
-                || keyCode == Keyboard.KEY_RSHIFT
-                || keyCode == Keyboard.KEY_LSHIFT
-                || keyCode == Keyboard.KEY_TAB;
+    private static boolean isFileNameChar(char c) {
+        return Character.isLetterOrDigit(c) || "-_. ()".indexOf(c) >= 0;
     }
 }
+

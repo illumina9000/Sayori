@@ -1,42 +1,34 @@
-if anyones looking at this rn i hit my 5 hour limit and will push my changes to this soon
+# Sayori Client
 
+**Sayori is a fork of [Yuri](https://github.com/unleg1t/Yuri), a clean OptiFine 1.8.9-based Minecraft hacked client, rebranded around Sayori with a new Liquid Glass UI, 30+ extra modules, and a heavily upgraded Bed Wars toolkit.**
 
-# Yuri Client
-
-[![Discord](https://img.shields.io/discord/1393759278833078413?color=5865F2&label=Join%20Discord&logo=discord&logoColor=white&style=for-the-badge")](https://discord.gg/8VhKD2QQHc)
-
-[![Download](https://img.shields.io/github/v/release/unleg1t/Yuri?style=for-the-badge)](https://github.com/unleg1t/Yuri/releases)
-
-**Yuri is a clean, Optifine 1.8.9-based Minecraft hacked client that can bypass any anti-cheat and has smooth, polished visuals inspired by Nursultan, Opal, and Pulsive.**
-
-<img width="400" src="https://raw.githubusercontent.com/unleg1t/Yuri/main/ss1.png"> <img width="400" src="https://raw.githubusercontent.com/unleg1t/Yuri/main/ss2.png">
+<img width="400" src="screenshots/demo_screenshot.png"> <img width="400" src="screenshots/demo_screenshot2.png">
+<img width="400" src="screenshots/demo_screenshot3.png">
 
 ---
 
-## Features
+## What's new in Sayori
 
-| Category                | Details                                                                 |
-|------------------------|-------------------------------------------------------------------------|
-| Interface              | Minimal, and clean UI with a consistent and simple design!              |
-| Open Source            | This means no viruses are included!                                     |
+| Area | Details |
+|------|---------|
+| Rebrand | Sayori name, logo, splash, menu art and coral/rose default theme. Configs, binds and file paths stay `Yuri/...`, so old Yuri configs still load. |
+| Liquid Glass UI | New default UI style (ClickGUI > UI Style; `Classic` keeps the old look). Frosted, refractive glass panels for the click GUI, main menu, alt manager, notifications, ModuleList, HUD panels and vanilla buttons. Tint, opacity, frost, rim light, grain and refraction are all adjustable. |
+| Sayori Chat | Desktop-companion style chat box with Sayori portraits that change with her mood (idle, happy, worried when you take damage, scared when you die). |
+| Click GUI | Search column ("Query something..."), config popup menu (Save / Load / Delete), crisper hi-res font rendering. |
+| HUD resize | In chat edit mode, drag the corner handle on any HUD element to scale it. Right-click for Center / Reset size. |
+| Bed Wars Utils | Rebuilt into features: FKDR / WLR stats (with `.stats` command), team panel, incoming-enemy and bed alarms, chaser panel, enemy gear tracker, upgrade timers, kill-streak / invis / sweat alerts, resource counter. |
+| Targeting | Every targeting module is players-only and shares one team switch (IgnoreTeam). |
 
----
+### Added modules
 
-## Download
-
-Get the latest release at [Releases Page](https://github.com/unleg1t/Yuri/releases).
-
-... or you get a unstable nightly build at the [Actions Page](https://github.com/unleg1t/Yuri/actions)
-
-**For nightly builds you replace the `Yuri.jar` from the release packaged build (`Yuri-linux.zip` or `Yuri-windows.zip`) with the nightly `Yuri.jar`**
-
-## Installation
-
-1. Go to [Releases](../../releases) and download the zip for your OS (`Yuri-linux.zip` or `Yuri-windows.zip`)
-2. Extract the zip anywhere
-3. Run `launch.sh` (Linux/Mac) or `launch.bat` (Windows)
-
-A bundled Java 8 JRE is included — no need to install Java yourself.
+| Category | Modules |
+|----------|---------|
+| Combat | Auto Pearl, Knockback Delay, Throw Debuff |
+| Ghost | Jump Reset, Right Clicker, Silent Aura, W Tap |
+| Movement | Freecam, Parkour |
+| Player | Armor Switch, Auto Hotbar, Auto Void, Fake Lag, Inventory Fill |
+| Misc | Anti AFK, Auto Fish, IgnoreTeam, Murderer Finder, Panic |
+| Render | Anti Debuff, Arrows, Bed Plates, Explosions, Fullbright, Health, Indicators, Item ESP, ModuleList, Notify, Projectiles, Prop Hunt, Search, Spawner Finder, Tracers, Xray |
 
 ---
 
@@ -51,32 +43,36 @@ A bundled Java 8 JRE is included — no need to install Java yourself.
 **Steps**
 
 ```bash
-git clone https://github.com/unleg1t/Yuri.git
-cd Yuri
+git clone https://github.com/illumina9000/Sayori.git
+cd Sayori
 ```
 
 1. Open the project in your IDE.
-2. Make a run directory
+2. Make a `run` directory.
 3. Create a new Run Configuration:
    - Type: Application
-   - Main Class: Start
+   - Main Class: `Start`
    - Use classpath of module: `Yuri.main`
-   - Make sure working directory has `\run` or `/run` at the end of it!
+   - Make sure the working directory ends in `\run` or `/run`.
 4. Run the client.
 
-## Disclamer
+To build the distributable jar, run `./gradlew shadowJar`.
 
-Multiple other hacked client source code snippets were legally used in the making of this client. 
+The Sayori branding images in `src/main/resources/assets/minecraft/yuri/gui` are generated from `art/` by `tools/SayoriAssets.java` (usage is in the file header).
 
-The Yuri development team provides a smooth and clean cheating experience. All code quality is guaranteed but not
-completely solidified to be considered "original."
+---
 
-If you encounter any bugs please make an issue with what the issue is and how
-to replicate this bug.
+## Credits
+
+Sayori is built on [Yuri](https://github.com/unleg1t/Yuri) by unlegit and its contributors.
+
+## Disclaimer
+
+Multiple other hacked client source code snippets were legally used in the making of this client.
+
+If you encounter any bugs please make an issue with what the issue is and how to replicate this bug.
 
 ## Contributing
-
-Make sure to commit any features you may have! **Basic development standards are required!!**
 
 | Step | Action |
 |------|--------|
@@ -89,27 +85,8 @@ Make sure to commit any features you may have! **Basic development standards are
 
 ---
 
-## Contact
-
-<p align="center">
-  <a href="https://discord.gg/8VhKD2QQHc">
-    <img src="https://img.shields.io/discord/1393759278833078413?color=5865F2&label=Join%20Discord&logo=discord&logoColor=white&style=for-the-badge" />
-  </a>
-</p>
-
-Need help, want to contribute, or just say hi? Join our Discord community or open a GitHub issue.
-
----
-
 ## License
 
 Licensed under the [AGPL-3.0 License](LICENSE).
 
-This program is free software: you can redistribute it and/or modify it under the terms ofthe GNU Affero General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
-
----
-
-![Last Commit](https://img.shields.io/github/last-commit/unleg1t/Yuri)
-![Contributors](https://img.shields.io/github/contributors/unleg1t/Yuri)
-
-![Alt](https://repobeats.axiom.co/api/embed/a1d58b1ae6dcdb959c4908c915bd6600a4228c34.svg "Repobeats analytics image")
+This program is free software: you can redistribute it and/or modify it under the terms of the GNU Affero General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.

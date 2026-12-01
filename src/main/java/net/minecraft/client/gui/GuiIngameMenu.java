@@ -112,7 +112,7 @@ public class GuiIngameMenu extends GuiScreen
         this.drawDefaultBackground();
 
         if (CustomMinecraftModule.isStyleActive(CustomMinecraftModule.pausedScreenText)) {
-            FontUtils.getFont("sf", 18).drawCenteredString("Yuri Client Paused...", this.width / 2, 40, 16777215);
+            FontUtils.getFont("sf", 18).drawCenteredString("Sayori Client Paused...", this.width / 2, 40, 16777215);
         } else {
             this.drawCenteredString(this.fontRendererObj, I18n.format("menu.game", new Object[0]), this.width / 2, 40, 16777215);
         }

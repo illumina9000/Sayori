@@ -204,7 +204,7 @@ public class RenderChunk
                 IBlockState iblockstate = chunkcacheof.getBlockState(blockposm);
                 Block block = iblockstate.getBlock();
 
-                if (block.isOpaqueCube())
+                if (ddlc.yuri.modules.impl.render.XrayModule.opaqueForCulling(block.isOpaqueCube()))
                 {
                     lvt_10_1_.func_178606_a(blockposm);
                 }
@@ -234,7 +234,7 @@ public class RenderChunk
                 else
                 {
                     aenumworldblocklayer = this.blockLayersSingle;
-                    aenumworldblocklayer[0] = block.getBlockLayer();
+                    aenumworldblocklayer[0] = ddlc.yuri.modules.impl.render.XrayModule.layer(block, block.getBlockLayer());
                 }
 
                 for (int j = 0; j < aenumworldblocklayer.length; ++j)

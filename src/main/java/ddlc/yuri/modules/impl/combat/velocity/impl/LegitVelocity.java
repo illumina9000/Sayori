@@ -1,3 +1,6 @@
+/*
+ * Decompiled with CFR 0.152.
+ */
 package ddlc.yuri.modules.impl.combat.velocity.impl;
 
 import ddlc.yuri.Yuri;
@@ -19,6 +22,7 @@ import ddlc.yuri.utils.player.FriendUtils;
 import ddlc.yuri.utils.player.PlayerUtils;
 import ddlc.yuri.utils.player.RotationUtils;
 import ddlc.yuri.utils.player.packet.PacketUtils;
+import ddlc.yuri.utils.player.TargetUtils;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.item.EntityArmorStand;
@@ -28,14 +32,12 @@ import net.minecraft.network.play.client.C07PacketPlayerDigging;
 import net.minecraft.network.play.client.C0APacketAnimation;
 import net.minecraft.network.play.server.S12PacketEntityVelocity;
 
-public class LegitVelocity implements VelocityMode {
-
-    private static final double CLOSE_RANGE = 3.0D;
-    private static final double ROTATION_SPEED = 18.0D;
+public class LegitVelocity
+implements VelocityMode {
+    private static final double CLOSE_RANGE = 3.0;
+    private static final double ROTATION_SPEED = 18.0;
     private static final int USE_ITEM_DELAY = 1;
-
     private final VelocityModule parent;
-
     private int reduceTicksCounter = -1;
     private int lastAttackTick = -1;
     private boolean shouldJump;
@@ -49,189 +51,129 @@ public class LegitVelocity implements VelocityMode {
 
     @Override
     public void onTick(ClientTickEvent event) {
-        if (mc.thePlayer == null || mc.theWorld == null) {
+        if (LegitVelocity.mc.thePlayer == null || LegitVelocity.mc.theWorld == null) {
             return;
         }
-
-        this.useItemTicks = mc.thePlayer.isUsingItem() ? 0 : this.useItemTicks + 1;
-
-        if (this.pendingAttack != null && this.useItemTicks >= USE_ITEM_DELAY) {
+        int n = this.useItemTicks = LegitVelocity.mc.thePlayer.isUsingItem() ? 0 : this.useItemTicks + 1;
+        if (this.pendingAttack != null && this.useItemTicks >= 1) {
             Entity target = this.pendingAttack;
             this.pendingAttack = null;
-
-            if (mc.currentScreen == null && isValidTarget(target)
-                    && mc.thePlayer.getDistanceToEntity(target) <= 3) {
-                rotateTo(target);
-                attackEntity(target);
+            if (LegitVelocity.mc.currentScreen == null && this.isValidTarget(target) && LegitVelocity.mc.thePlayer.getDistanceToEntity(target) <= 3.0f) {
+                this.rotateTo(target);
+                this.attackEntity(target);
             }
-
             return;
         }
-
-        if (mc.currentScreen == null && this.reduceTicksCounter >= 0
-                && this.reduceTicksCounter < parent.reduceTicks.getValue()) {
-            this.reduceTicksCounter++;
-            airPush();
+        if (LegitVelocity.mc.currentScreen == null && this.reduceTicksCounter >= 0 && (double)this.reduceTicksCounter < (Double)this.parent.reduceTicks.getValue()) {
+            ++this.reduceTicksCounter;
+            this.airPush();
         }
     }
 
     private void rotateTo(Entity target) {
-        RotationManager.setRotations(RotationUtils.calculate(target), ROTATION_SPEED,
-                RotationManager.MovementFix.NORMAL);
+        RotationManager.setRotations(RotationUtils.calculate(target), 18.0, RotationManager.MovementFix.NORMAL);
     }
 
     private void airPush() {
-        if (this.lastAttackTick == mc.thePlayer.ticksExisted) {
+        if (this.lastAttackTick == LegitVelocity.mc.thePlayer.ticksExisted) {
             return;
         }
-
-        EntityLivingBase furthest = findFurthestLiving(3);
+        EntityLivingBase furthest = this.findFurthestLiving(3.0);
         if (furthest != null) {
-            rotateTo(furthest);
-            tryAttack(furthest);
+            this.rotateTo(furthest);
+            this.tryAttack(furthest);
             return;
         }
-
-        EntityLivingBase closest = findClosestLiving(CLOSE_RANGE);
+        EntityLivingBase closest = this.findClosestLiving(3.0);
         if (!(closest instanceof EntityPlayer)) {
             return;
         }
-
-        rotateTo(closest);
-        tryAttack(closest);
+        this.rotateTo(closest);
+        this.tryAttack(closest);
     }
 
     private void tryAttack(Entity target) {
-        if (mc.thePlayer.isUsingItem()) {
+        if (LegitVelocity.mc.thePlayer.isUsingItem()) {
             this.pendingAttack = target;
             return;
         }
-
-        attackEntity(target);
+        this.attackEntity(target);
     }
 
     private void attackEntity(Entity target) {
         AuraModule aura = Yuri.INSTANCE.getModuleManager().getModule(AuraModule.class);
-        if (aura.isEnabled() && AuraModule.target != null && BadPacketsManager.bad(false, true, true, true ,false)) {
+        if (aura.isEnabled() && AuraModule.target != null && BadPacketsManager.bad(false, true, true, true, false)) {
             return;
         }
-
-        if (mc.thePlayer == null || mc.playerController == null || Yuri.INSTANCE.getModuleManager().getModule(ScaffoldModule.class).isEnabled() || (Yuri.INSTANCE.getModuleManager().getModule(BreakerModule.class).isEnabled() && Yuri.INSTANCE.getModuleManager().getModule(BreakerModule.class).bedPos != null) || (Yuri.INSTANCE.getModuleManager().getModule(ClutchModule.class).isEnabled() && mc.gameSettings.keyBindSneak.isKeyDown())) {
+        if (LegitVelocity.mc.thePlayer == null || LegitVelocity.mc.playerController == null || Yuri.INSTANCE.getModuleManager().getModule(ScaffoldModule.class).isEnabled() || Yuri.INSTANCE.getModuleManager().getModule(BreakerModule.class).isEnabled() && Yuri.INSTANCE.getModuleManager().getModule(BreakerModule.class).bedPos != null || Yuri.INSTANCE.getModuleManager().getModule(ClutchModule.class).isClutching()) {
             return;
         }
-
         this.isCancellingAction = true;
         PacketUtils.sendPacket(new C0APacketAnimation());
-        mc.playerController.attackEntity(mc.thePlayer, target);
+        LegitVelocity.mc.playerController.attackEntity(LegitVelocity.mc.thePlayer, target);
         this.isCancellingAction = false;
     }
 
     private EntityLivingBase findFurthestLiving(double range) {
         EntityLivingBase furthest = null;
-        double furthestDistance = 0.0D;
-
-        for (Entity entity : mc.theWorld.loadedEntityList) {
-            if (!isValidTarget(entity)) {
-                continue;
-            }
-            double distance = mc.thePlayer.getDistanceToEntity(entity);
-            if (distance > range) {
-                continue;
-            }
-            if (furthest == null || distance > furthestDistance) {
-                furthest = (EntityLivingBase) entity;
-                furthestDistance = distance;
-            }
+        double furthestDistance = 0.0;
+        for (Entity entity : LegitVelocity.mc.theWorld.loadedEntityList) {
+            double distance;
+            if (!this.isValidTarget(entity) || (distance = (double)LegitVelocity.mc.thePlayer.getDistanceToEntity(entity)) > range || furthest != null && !(distance > furthestDistance)) continue;
+            furthest = (EntityLivingBase)entity;
+            furthestDistance = distance;
         }
-
         return furthest;
     }
 
     private EntityLivingBase findClosestLiving(double range) {
         EntityLivingBase closest = null;
         double closestDistance = range;
-
-        for (Entity entity : mc.theWorld.loadedEntityList) {
-            if (!isValidTarget(entity)) {
-                continue;
-            }
-            double distance = mc.thePlayer.getDistanceToEntity(entity);
-            if (distance < closestDistance) {
-                closest = (EntityLivingBase) entity;
-                closestDistance = distance;
-            }
+        for (Entity entity : LegitVelocity.mc.theWorld.loadedEntityList) {
+            double distance;
+            if (!this.isValidTarget(entity) || !((distance = (double)LegitVelocity.mc.thePlayer.getDistanceToEntity(entity)) < closestDistance)) continue;
+            closest = (EntityLivingBase)entity;
+            closestDistance = distance;
         }
-
         return closest;
     }
 
     private boolean isValidTarget(Entity entity) {
-        if (entity == mc.thePlayer || entity.isDead || !(entity instanceof EntityLivingBase)) {
-            return false;
-        }
-        if (((EntityLivingBase) entity).getHealth() <= 0.0F) {
-            return false;
-        }
-        if (entity instanceof EntityArmorStand) {
-            return false;
-        }
-        if (entity instanceof EntityPlayer) {
-            EntityPlayer player = (EntityPlayer) entity;
-            if (FriendUtils.isFriend(player)) {
-                return false;
-            }
-            AntiBotModule antiBot = Yuri.INSTANCE.getModuleManager().getModule(AntiBotModule.class);
-            if (antiBot != null && antiBot.isBot(player)) {
-                return false;
-            }
-            if (TargetManager.inTeam(mc.thePlayer, player)) {
-                return false;
-            }
-        }
-
-        return PlayerUtils.canSeeEntity(entity);
+        // players only; friends, bots and teammates (IgnoreTeam) are filtered by TargetUtils
+        return TargetUtils.isEnemy(entity) && PlayerUtils.canSeeEntity(entity);
     }
 
     @Override
     public void onPacket(PacketReceivedEvent event) {
-        if (mc.thePlayer == null) {
+        if (LegitVelocity.mc.thePlayer == null) {
             return;
         }
         if (!(event.getPacket() instanceof S12PacketEntityVelocity)) {
             return;
         }
-
-        S12PacketEntityVelocity packet = (S12PacketEntityVelocity) event.getPacket();
-        if (packet.getEntityID() != mc.thePlayer.getEntityId()) {
+        S12PacketEntityVelocity packet = (S12PacketEntityVelocity)event.getPacket();
+        if (packet.getEntityID() != LegitVelocity.mc.thePlayer.getEntityId()) {
             return;
         }
-
         if (packet.getMotionY() <= 0) {
             return;
         }
-
-
-        if (parent.reduceTicks.getValue() != 0.0D) {
+        if ((Double)this.parent.reduceTicks.getValue() != 0.0) {
             this.reduceTicksCounter = 0;
         }
-
-
-        if (mc.thePlayer.onGround && mc.thePlayer.isSprinting()) {
+        if (LegitVelocity.mc.thePlayer.onGround && LegitVelocity.mc.thePlayer.isSprinting()) {
             this.shouldJump = true;
         }
     }
 
     @Override
     public void onPacketSend(PacketSendEvent event) {
-        if (mc.thePlayer == null) {
+        if (LegitVelocity.mc.thePlayer == null) {
             return;
         }
-
-        if (event.getPacket() instanceof C02PacketUseEntity
-                && ((C02PacketUseEntity) event.getPacket()).getAction() == C02PacketUseEntity.Action.ATTACK) {
-            this.lastAttackTick = mc.thePlayer.ticksExisted;
+        if (event.getPacket() instanceof C02PacketUseEntity && ((C02PacketUseEntity)event.getPacket()).getAction() == C02PacketUseEntity.Action.ATTACK) {
+            this.lastAttackTick = LegitVelocity.mc.thePlayer.ticksExisted;
         }
-
         if (this.isCancellingAction && event.getPacket() instanceof C07PacketPlayerDigging) {
             event.setCancelled(true);
         }
@@ -241,8 +183,8 @@ public class LegitVelocity implements VelocityMode {
     public void onStrafe(StrafeEvent event) {
         if (this.shouldJump) {
             this.shouldJump = false;
-            if (mc.thePlayer.onGround && mc.thePlayer.isSprinting() && !mc.gameSettings.keyBindJump.isKeyDown()) {
-                mc.thePlayer.jump();
+            if (LegitVelocity.mc.thePlayer.onGround && LegitVelocity.mc.thePlayer.isSprinting() && !LegitVelocity.mc.gameSettings.keyBindJump.isKeyDown()) {
+                LegitVelocity.mc.thePlayer.jump();
             }
         }
     }
@@ -257,3 +199,4 @@ public class LegitVelocity implements VelocityMode {
         this.useItemTicks = 0;
     }
 }
+

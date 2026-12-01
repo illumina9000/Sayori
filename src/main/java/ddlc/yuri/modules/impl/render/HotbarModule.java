@@ -27,7 +27,7 @@ public class HotbarModule extends Module {
     private final ModeProperty<Mode> mode = new ModeProperty<>("Mode", Mode.YURI);
 
     private enum Mode {
-        YURI("Yuri"),
+        YURI("Sayori"),
         DDLC("DDLC");
 
         public final String name;

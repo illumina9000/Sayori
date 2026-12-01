@@ -325,6 +325,7 @@ public class GuiChat extends GuiScreen
         GlStateManager.popMatrix();
 
         super.drawScreen(mouseX, mouseY, partialTicks);
+        ddlc.yuri.utils.render.DragUtils.drawHandles();
     }
 
     public void onAutocompleteResponse(String[] p_146406_1_)

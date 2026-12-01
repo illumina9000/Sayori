@@ -1,3 +1,6 @@
+/*
+ * Decompiled with CFR 0.152.
+ */
 package ddlc.yuri.modules.impl.combat;
 
 import ddlc.yuri.Yuri;
@@ -10,7 +13,11 @@ import ddlc.yuri.api.properties.Property;
 import ddlc.yuri.api.properties.impl.ModeProperty;
 import ddlc.yuri.api.properties.impl.MultiModeProperty;
 import ddlc.yuri.api.properties.impl.NumberProperty;
-import ddlc.yuri.managers.impl.*;
+import ddlc.yuri.managers.impl.BadPacketsManager;
+import ddlc.yuri.managers.impl.RotationLearnerManager;
+import ddlc.yuri.managers.impl.RotationManager;
+import ddlc.yuri.managers.impl.SlotManager;
+import ddlc.yuri.managers.impl.TargetManager;
 import ddlc.yuri.modules.Module;
 import ddlc.yuri.modules.ModuleCategory;
 import ddlc.yuri.modules.ModuleInfo;
@@ -21,9 +28,13 @@ import ddlc.yuri.utils.client.MathUtils;
 import ddlc.yuri.utils.client.TimerUtils;
 import ddlc.yuri.utils.player.InventoryUtils;
 import ddlc.yuri.utils.player.PlayerUtils;
+import ddlc.yuri.utils.player.TargetUtils;
 import ddlc.yuri.utils.player.RayCastUtils;
 import ddlc.yuri.utils.player.RotationUtils;
 import ddlc.yuri.utils.player.packet.PacketUtils;
+import java.security.SecureRandom;
+import java.util.Arrays;
+import java.util.List;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.item.ItemStack;
 import net.minecraft.network.play.client.C07PacketPlayerDigging;
@@ -34,321 +45,238 @@ import net.minecraft.util.MathHelper;
 import net.minecraft.util.Vec3;
 import org.lwjgl.util.vector.Vector2f;
 
-import java.security.SecureRandom;
-import java.util.Arrays;
-
-@ModuleInfo(label = "Aura", description = "Automatically attacks entities around you", category = ModuleCategory.COMBAT)
-public class AuraModule extends Module {
-
-    /*
-        for anyone curious, attack range is when the attack is processed, swing range is when you start pre-attacking which uses real left-clicking.
-        simulate mouse clicks is just fully legit REAL left-clicking, this helps in hvh so you can get start to attack before 3 blocks
-        (which is the limit for prediction based anti-cheats when using mc.playerController.attackEntity).
-
-        therefore, using 6.0 on all ranges with simulate mouse clicks is the most optimal settings for prediction anti-cheats.
-
-        now if on NCP or a less strict anti-cheat DON'T use simulate mouse clicks. instead use swing range 6.0, attack
-        range 4.2, and block range at 6.0
-
-        this is honestly the only client that uses these attack methods to date, and it's kinda sad.
-        this all results in beating every other Hypixel client (paid ones and clients with auto blocks included)
-        in a hvh with even using fake auto block on Yuri.
-
-        -unlegit
-    */
-
-    private final MultiModeProperty<TargetManager.Targets> targets = new MultiModeProperty<>("Targets", TargetManager.Targets.PLAYERS, TargetManager.Targets.HOSTILES, TargetManager.Targets.TEAMMATES, TargetManager.Targets.INVISIBLES);
-    private static final ModeProperty<TargetManager.Mode> mode = new ModeProperty<>("Mode", TargetManager.Mode.SINGLE);
-    private static final ModeProperty<TargetManager.TargetPriority> targetPriority = new ModeProperty<>("Target Priority", TargetManager.TargetPriority.DISTANCE);
+@ModuleInfo(label="Aura", description="Automatically attacks entities around you", category=ModuleCategory.COMBAT)
+public class AuraModule
+extends Module {
+    public static final Property<Boolean> ignoreInvisibles = new Property<Boolean>("Ignore Invisibles", false);
+    public static final Property<Boolean> ignoreNaked = new Property<Boolean>("Ignore Naked", false);
+    public static final Property<Boolean> onlyWeapon = new Property<Boolean>("Swords Only", false);
+    private static final ModeProperty<TargetManager.Mode> mode = new ModeProperty<TargetManager.Mode>("Mode", TargetManager.Mode.SINGLE);
+    private static final ModeProperty<TargetManager.TargetPriority> targetPriority = new ModeProperty<TargetManager.TargetPriority>("Target Priority", TargetManager.TargetPriority.DISTANCE);
     public static NumberProperty switchSpeed = new NumberProperty("Switch Speed", 0.0, 0.0, 10.0, 1.0, () -> mode.getValue() == TargetManager.Mode.SWITCH);
-    public static NumberProperty seekRange = new NumberProperty("Seek Range", 6.0, 3, 6, 0.1);
-    public static final Property<Boolean> useOnlyMouse = new Property<>("Simulate Mouse Clicks", true);
-    public static NumberProperty attackRange = new NumberProperty("Attack Range", 3.0, 3, 6, 0.1, () -> !useOnlyMouse.getValue());
-    public static NumberProperty swingRange = new NumberProperty("Swing Range", 6.0, 3, 6, 0.1);
-    public static NumberProperty blockRange = new NumberProperty("Block Range", 6.0, 3, 6, 0.1);
-    private static final NumberProperty min = new NumberProperty("Min CPS", 9.0, 1, 20.0, 0.1);
-    private static final NumberProperty max = new NumberProperty("Max CPS", 13.0, 1, 20.0, 0.1);
-    public static ModeProperty<AutoBlock> ab = new ModeProperty<>("Auto Block", AutoBlock.FAKE);
-    public static Property<Boolean> onlyBlockIfHurt = new Property<>("Only Block If Hurt", false);
-    private final NumberProperty blockOnHurtTicks = new NumberProperty("Block On Hurt Ticks", 4, 0, 10, 1, onlyBlockIfHurt::getValue);
-    public static final Property<Boolean> throughWalls = new Property<>("Through Walls", false);
-    public static ModeProperty<Rotations> rotations = new ModeProperty<>("Rotations", Rotations.NORMAL);
-    private final NumberProperty minRotSpeed = new NumberProperty("Min Rotation Speed", 3, 0.1, 10, 0.1f);
-    private final NumberProperty maxRotSpeed = new NumberProperty("Max Rotation Speed", 7, 0.1, 10, 0.1f);
+    public static NumberProperty seekRange = new NumberProperty("Seek Range", 6.0, 3.0, 6.0, 0.1);
+    public static final Property<Boolean> useOnlyMouse = new Property<Boolean>("Simulate Mouse Clicks", true);
+    public static NumberProperty attackRange = new NumberProperty("Attack Range", 3.0, 3.0, 6.0, 0.1, () -> useOnlyMouse.getValue() == false);
+    public static NumberProperty swingRange = new NumberProperty("Swing Range", 6.0, 3.0, 6.0, 0.1);
+    public static NumberProperty blockRange = new NumberProperty("Block Range", 6.0, 3.0, 6.0, 0.1);
+    private static final NumberProperty min = new NumberProperty("Min CPS", 9.0, 1.0, 20.0, 0.1);
+    private static final NumberProperty max = new NumberProperty("Max CPS", 13.0, 1.0, 20.0, 0.1);
+    public static ModeProperty<AutoBlock> ab = new ModeProperty<AutoBlock>("Auto Block", AutoBlock.FAKE);
+    public static Property<Boolean> onlyBlockIfHurt = new Property<Boolean>("Only Block If Hurt", false);
+    private final NumberProperty blockOnHurtTicks = new NumberProperty("Block On Hurt Ticks", 4.0, 0.0, 10.0, 1.0, onlyBlockIfHurt::getValue);
+    public static final Property<Boolean> throughWalls = new Property<Boolean>("Through Walls", false);
+    public static ModeProperty<Rotations> rotations = new ModeProperty<Rotations>("Rotations", Rotations.NORMAL);
+    private final NumberProperty minRotSpeed = new NumberProperty("Min Rotation Speed", 3.0, 0.1, 10.0, 0.1f);
+    private final NumberProperty maxRotSpeed = new NumberProperty("Max Rotation Speed", 7.0, 0.1, 10.0, 0.1f);
     private final NumberProperty bodyEase = new NumberProperty("Body Ease", 0.2, 0.01, 1.0, 0.01, () -> rotations.getValue() == Rotations.ML);
     private final NumberProperty mlEase = new NumberProperty("ML Ease", 0.2, 0.01, 1.0, 0.01, () -> rotations.getValue() == Rotations.ML);
-    public static final Property<Boolean> rayCast = new Property<>("Ray Cast", true);
-    public static final ModeProperty<MoveFix> fix = new ModeProperty<>("Move Fix", MoveFix.SILENT);
-    public static final Property<Boolean> sprint = new Property<>("Keep Sprint", false);
-    public static final Property<Boolean> hypixelSprint = new Property<>("Hypixel Keep Sprint", false, sprint::getValue);
-    public static final Property<Boolean> autoDisable = new Property<>("Auto Disable", true);
-
-    public enum MoveFix {
-        NONE("None"),
-        STRICT("Strict"),
-        SILENT("Silent");
-
-        public final String name;
-
-        MoveFix(String name) {
-            this.name = name;
-        }
-
-        @Override
-        public String toString() {
-            return name;
-        }
-    }
-
-    public enum Rotations {
-        NORMAL("Normal"),
-        ML("ML"),
-        NONE("None");
-
-        public final String name;
-
-        Rotations(String name) {
-            this.name = name;
-        }
-
-        @Override
-        public String toString() {
-            return name;
-        }
-    }
-
-    public enum AutoBlock {
-        FAKE("Fake"),
-        VANILLA("Vanilla"),
-        NCP("NCP"),
-        LEGIT("Legit"),
-        HYPIXEL("Hypixel"),
-        NONE("None");
-
-        public final String name;
-
-        AutoBlock(String name) {
-            this.name = name;
-        }
-
-        @Override
-        public String toString() {
-            return name;
-        }
-    }
-
+    public static final Property<Boolean> rayCast = new Property<Boolean>("Ray Cast", true);
+    public static final ModeProperty<MoveFix> fix = new ModeProperty<MoveFix>("Move Fix", MoveFix.SILENT);
+    public static final Property<Boolean> sprint = new Property<Boolean>("Keep Sprint", false);
+    public static final Property<Boolean> hypixelSprint = new Property<Boolean>("Hypixel Keep Sprint", false, sprint::getValue);
+    public static final Property<Boolean> autoDisable = new Property<Boolean>("Auto Disable", true);
     public static EntityLivingBase target;
-    public static boolean autoBlocking = false;
-    public static boolean canAttack = true;
-    public static boolean rotationOverride = false;
-    private static final TimerUtils attackTimer = new TimerUtils();
+    public static boolean autoBlocking;
+    public static boolean canAttack;
+    public static boolean rotationOverride;
+    private static final TimerUtils attackTimer;
     private int blockTicks = 0;
-    private static long delay = 0;
-    private static long lastAttackStamp = 0;
+    private static long delay;
+    private static long lastAttackStamp;
     public int hitTicks;
     private EntityLivingBase lastTarget;
     private Vec3 smoothedBodyPoint;
-    private static final TimerUtils blockTimer = new TimerUtils();
+    private static final TimerUtils blockTimer;
     private boolean hypixelBlocking = false;
     private int hypixelTick = 0;
 
     @EventHook
     public void onPreUpdate(PreUpdateEvent event) {
-        setSuffix(mode.getValue().toString());
-
-        if (mc.thePlayer == null || mc.theWorld == null || Yuri.INSTANCE.getModuleManager().getModule(ScaffoldModule.class).isEnabled() || (Yuri.INSTANCE.getModuleManager().getModule(BreakerModule.class).isEnabled() && Yuri.INSTANCE.getModuleManager().getModule(BreakerModule.class).bedPos != null) || (Yuri.INSTANCE.getModuleManager().getModule(ClutchModule.class).isEnabled() && mc.gameSettings.keyBindSneak.isKeyDown())) {
+        this.setSuffix(((TargetManager.Mode)((Object)mode.getValue())).toString());
+        if (AuraModule.mc.thePlayer == null || AuraModule.mc.theWorld == null || Yuri.INSTANCE.getModuleManager().getModule(ScaffoldModule.class).isEnabled() || Yuri.INSTANCE.getModuleManager().getModule(BreakerModule.class).isEnabled() && Yuri.INSTANCE.getModuleManager().getModule(BreakerModule.class).bedPos != null || Yuri.INSTANCE.getModuleManager().getModule(ClutchModule.class).isClutching() || onlyWeapon.getValue() != false && !TargetUtils.holdingWeapon()) {
             if (target != null || autoBlocking) {
-                resetCombatState();
+                this.resetCombatState();
             }
             return;
         }
-
-        TargetManager.setTargets(targets.getValue());
-
         if (TargetManager.getMode() != mode.getValue()) {
-            TargetManager.setMode(mode.getValue());
+            TargetManager.setMode((TargetManager.Mode)((Object)mode.getValue()));
         }
-
         if (TargetManager.getPriority() != targetPriority.getValue()) {
-            TargetManager.setPriority(targetPriority.getValue());
+            TargetManager.setPriority((TargetManager.TargetPriority)((Object)targetPriority.getValue()));
         }
-
         target = TargetManager.getTarget();
-
-        if (TargetManager.getSwitchTime() != switchSpeed.getValue().intValue()) {
-            TargetManager.setSwitchTime(switchSpeed.getValue().intValue());
+        if (TargetManager.getSwitchTime() != ((Double)switchSpeed.getValue()).intValue()) {
+            TargetManager.setSwitchTime(((Double)switchSpeed.getValue()).intValue());
         }
-
-        if (target != null && !throughWalls.getValue() && !PlayerUtils.canSeeEntity(target)) {
+        if (target != null && !throughWalls.getValue().booleanValue() && !PlayerUtils.canSeeEntity(target)) {
             target = null;
         }
-
         if (target == null) {
-            unblock();
+            this.unblock();
             canAttack = true;
             return;
         }
-
-        calculateRotations();
-
-        if (ab.getValue() != AutoBlock.NONE && ab.getValue() != AutoBlock.NCP) {
-            if (mc.thePlayer.getDistanceToEntity(target) <= blockRange.getValue() && InventoryUtils.isHoldingSword()) {
-                autoblock();
-            }
+        this.calculateRotations();
+        if (ab.getValue() != AutoBlock.NONE && ab.getValue() != AutoBlock.NCP && (double)AuraModule.mc.thePlayer.getDistanceToEntity(target) <= (Double)blockRange.getValue() && InventoryUtils.isHoldingSword()) {
+            this.autoblock();
         }
-
-        if (ab.getValue() == AutoBlock.LEGIT && mc.gameSettings.keyBindAttack.isPressed()) {
-            mc.gameSettings.keyBindAttack.setPressed(false);
+        if (ab.getValue() == AutoBlock.LEGIT && AuraModule.mc.gameSettings.keyBindAttack.isPressed()) {
+            AuraModule.mc.gameSettings.keyBindAttack.setPressed(false);
         }
-
-        attack();
+        this.attack();
     }
 
     @EventHook
     public void onMotion(MotionEvent event) {
+        ItemStack held;
         if (event.isPre()) {
-            this.hitTicks++;
+            ++this.hitTicks;
             return;
         }
-
-        if (ab.getValue() == AutoBlock.HYPIXEL && hypixelBlocking && mc.thePlayer != null && !mc.thePlayer.isBlocking()) {
-            ItemStack held = mc.thePlayer.getHeldItem();
-            if (held != null) {
-                mc.thePlayer.setItemInUse(held, held.getMaxItemUseDuration());
-            }
+        if (ab.getValue() == AutoBlock.HYPIXEL && this.hypixelBlocking && AuraModule.mc.thePlayer != null && !AuraModule.mc.thePlayer.isBlocking() && (held = AuraModule.mc.thePlayer.getHeldItem()) != null) {
+            AuraModule.mc.thePlayer.setItemInUse(held, held.getMaxItemUseDuration());
         }
-
-        if (target == null) return;
-
-        if (ab.getValue() == AutoBlock.NCP) {
-            if (!autoBlocking && InventoryUtils.isHoldingSword() && mc.thePlayer.getDistanceToEntity(target) <= blockRange.getValue()) {
-                PacketUtils.sendPacket(new C08PacketPlayerBlockPlacement(mc.thePlayer.getHeldItem()));
-                autoBlocking = true;
-            }
+        if (target == null) {
+            return;
+        }
+        if (ab.getValue() == AutoBlock.NCP && !autoBlocking && InventoryUtils.isHoldingSword() && (double)AuraModule.mc.thePlayer.getDistanceToEntity(target) <= (Double)blockRange.getValue()) {
+            PacketUtils.sendPacket(new C08PacketPlayerBlockPlacement(AuraModule.mc.thePlayer.getHeldItem()));
+            autoBlocking = true;
         }
     }
 
     @EventHook
     public void onHitSlowDown(HitSlowDownEvent e) {
-        if (sprint.getValue() && !hypixelSprint.getValue()) {
+        if (sprint.getValue().booleanValue() && !hypixelSprint.getValue().booleanValue()) {
             e.setSprint(true);
             e.setSlowDown(1.0);
         }
-
-        if (hypixelSprint.getValue() && sprint.getValue()) {
-            if (!mc.thePlayer.isCollidedHorizontally && mc.thePlayer.isSprinting() && mc.thePlayer.moveForward > 0 && mc.thePlayer.hurtTime <= 4) {
-                e.setSprint(true);
-            }
+        if (hypixelSprint.getValue().booleanValue() && sprint.getValue().booleanValue() && !AuraModule.mc.thePlayer.isCollidedHorizontally && AuraModule.mc.thePlayer.isSprinting() && AuraModule.mc.thePlayer.moveForward > 0.0f && AuraModule.mc.thePlayer.hurtTime <= 4) {
+            e.setSprint(true);
         }
     }
 
     @EventHook
     public void onWorldJoin(WorldJoinEvent e) {
-        resetCombatState();
-        if (autoDisable.getValue()) {
-            toggle();
+        this.resetCombatState();
+        if (autoDisable.getValue().booleanValue()) {
+            this.toggle();
         }
     }
 
     private void calculateRotations() {
-        if (mc.thePlayer == null || target == null || rotations.getValue() == Rotations.NONE) return;
-        if (rotationOverride) return;
-
-        if (target != lastTarget) {
-            smoothedBodyPoint = null;
+        if (AuraModule.mc.thePlayer == null || target == null || rotations.getValue() == Rotations.NONE) {
+            return;
+        }
+        if (rotationOverride) {
+            return;
+        }
+        if (target != this.lastTarget) {
+            this.smoothedBodyPoint = null;
             RotationLearnerManager.resetSmoothing();
-            lastTarget = target;
+            this.lastTarget = target;
         }
-
-        float rotSpeed = (float) MathUtils.getRandom(minRotSpeed.getValue(), maxRotSpeed.getValue());
-        Vector2f rotation = RotationUtils.calculate(target, false, seekRange.getValue());
-
+        float rotSpeed = (float)MathUtils.getRandom((Double)this.minRotSpeed.getValue(), (Double)this.maxRotSpeed.getValue());
+        Vector2f rotation = RotationUtils.calculate(target, false, (Double)seekRange.getValue());
         if (rotations.getValue() == Rotations.ML && RotationLearnerManager.hasModelLoaded()) {
-            rotation = RotationLearnerManager.humanize(RotationUtils.getWholeBodyRotation(target, smoothedBodyPoint, bodyEase.getValue()), 1.0f, mlEase.getValue().floatValue());
+            rotation = RotationLearnerManager.humanize(RotationUtils.getWholeBodyRotation(target, this.smoothedBodyPoint, (Double)this.bodyEase.getValue()), 1.0f, ((Double)this.mlEase.getValue()).floatValue());
         }
-
-        RotationManager.setRotations(rotation, rotSpeed, fix.getValue() != MoveFix.NONE ? fix.getValue() == MoveFix.SILENT ? RotationManager.MovementFix.NORMAL : RotationManager.MovementFix.TRADITIONAL : RotationManager.MovementFix.OFF);
+        RotationManager.setRotations(rotation, (double)rotSpeed, fix.getValue() != MoveFix.NONE ? (fix.getValue() == MoveFix.SILENT ? RotationManager.MovementFix.NORMAL : RotationManager.MovementFix.TRADITIONAL) : RotationManager.MovementFix.OFF);
     }
 
     private void releaseBlock() {
-        hypixelBlocking = false;
-        if (mc.thePlayer == null) return;
+        this.hypixelBlocking = false;
+        if (AuraModule.mc.thePlayer == null) {
+            return;
+        }
         PacketUtils.sendPacket(new C07PacketPlayerDigging(C07PacketPlayerDigging.Action.RELEASE_USE_ITEM, BlockPos.ORIGIN, EnumFacing.DOWN));
-        mc.thePlayer.stopUsingItem();
+        AuraModule.mc.thePlayer.stopUsingItem();
     }
 
     private void sendBlock() {
-        if (mc.thePlayer == null) return;
-        ItemStack held = mc.thePlayer.getHeldItem();
-        if (held == null) return;
+        if (AuraModule.mc.thePlayer == null) {
+            return;
+        }
+        ItemStack held = AuraModule.mc.thePlayer.getHeldItem();
+        if (held == null) {
+            return;
+        }
         PacketUtils.sendPacket(new C08PacketPlayerBlockPlacement(held));
-        mc.thePlayer.setItemInUse(held, held.getMaxItemUseDuration());
-        hypixelBlocking = true;
+        AuraModule.mc.thePlayer.setItemInUse(held, held.getMaxItemUseDuration());
+        this.hypixelBlocking = true;
     }
 
     private void autoblock() {
-        if (mc.thePlayer == null || mc.playerController == null) return;
-
-        if (target == null || mc.thePlayer.getDistanceToEntity(target) > blockRange.getValue() || !InventoryUtils.isHoldingSword()) {
-            if (autoBlocking) unblock();
+        if (AuraModule.mc.thePlayer == null || AuraModule.mc.playerController == null) {
+            return;
+        }
+        if (target == null || (double)AuraModule.mc.thePlayer.getDistanceToEntity(target) > (Double)blockRange.getValue() || !InventoryUtils.isHoldingSword()) {
+            if (autoBlocking) {
+                this.unblock();
+            }
             blockTimer.reset();
             return;
         }
-
-        if (onlyBlockIfHurt.getValue() && mc.thePlayer.hurtTime < blockOnHurtTicks.getValue().intValue()) {
-            if (autoBlocking) unblock();
+        if (onlyBlockIfHurt.getValue().booleanValue() && AuraModule.mc.thePlayer.hurtTime < ((Double)this.blockOnHurtTicks.getValue()).intValue()) {
+            if (autoBlocking) {
+                this.unblock();
+            }
             return;
         }
-
-        switch (ab.getValue()) {
-            case FAKE:
+        switch ((AutoBlock)((Object)ab.getValue())) {
+            case FAKE: {
                 autoBlocking = true;
                 break;
-            case LEGIT:
-                mc.gameSettings.keyBindUseItem.setPressed(mc.thePlayer.hurtTime <= 10 && mc.thePlayer.hurtTime >= 6 && mc.thePlayer.getDistanceToEntity(target) <= 3.0f);
+            }
+            case LEGIT: {
+                AuraModule.mc.gameSettings.keyBindUseItem.setPressed(AuraModule.mc.thePlayer.hurtTime <= 10 && AuraModule.mc.thePlayer.hurtTime >= 6 && AuraModule.mc.thePlayer.getDistanceToEntity(target) <= 3.0f);
                 autoBlocking = true;
-                blockTicks++;
-                if (mc.gameSettings.keyBindUseItem.isPressed() || mc.thePlayer.isUsingItem()) {
-                    blockTicks = 0;
+                ++this.blockTicks;
+                if (AuraModule.mc.gameSettings.keyBindUseItem.isPressed() || AuraModule.mc.thePlayer.isUsingItem()) {
+                    this.blockTicks = 0;
                 }
-                canAttack = !BadPacketsManager.bad(false, false, false, true, false) && blockTicks >= 1;
+                canAttack = !BadPacketsManager.bad(false, false, false, true, false) && this.blockTicks >= 1;
                 break;
-            case VANILLA:
-                PacketUtils.sendPacket(new C08PacketPlayerBlockPlacement(mc.thePlayer.getHeldItem()));
+            }
+            case VANILLA: {
+                PacketUtils.sendPacket(new C08PacketPlayerBlockPlacement(AuraModule.mc.thePlayer.getHeldItem()));
                 autoBlocking = true;
                 break;
-            case HYPIXEL:
-                canAttack = !BadPacketsManager.bad(false, false, false, true, false);
-                if (mc.thePlayer.getDistanceToEntity(target) <= 3.0) {
-                    if (hypixelBlocking) {
-                        releaseBlock();
+            }
+            case HYPIXEL: {
+                boolean bl = canAttack = !BadPacketsManager.bad(false, false, false, true, false);
+                if ((double)AuraModule.mc.thePlayer.getDistanceToEntity(target) <= 3.0) {
+                    long remaining;
+                    if (this.hypixelBlocking) {
+                        this.releaseBlock();
                     }
-                    long remaining = delay - (System.currentTimeMillis() - lastAttackStamp);
-                    if (remaining <= 50L) {
-                        hypixelTick = 1;
-                    } else if (hypixelTick == 1) {
-                        sendBlock();
-                        hypixelTick = 0;
+                    if ((remaining = delay - (System.currentTimeMillis() - lastAttackStamp)) <= 50L) {
+                        this.hypixelTick = 1;
+                    } else if (this.hypixelTick == 1) {
+                        this.sendBlock();
+                        this.hypixelTick = 0;
                     }
                 } else {
-                    if (hypixelBlocking)
-                        releaseBlock();
-
-                    if (hypixelTick > 0)
-                        hypixelTick = 0;
-
-                    if (!canAttack)
+                    if (this.hypixelBlocking) {
+                        this.releaseBlock();
+                    }
+                    if (this.hypixelTick > 0) {
+                        this.hypixelTick = 0;
+                    }
+                    if (!canAttack) {
                         canAttack = !BadPacketsManager.bad(true, false, false, true, false);
+                    }
                 }
                 autoBlocking = true;
                 break;
-            case NCP:
+            }
+            case NCP: {
                 canAttack = true;
-                if (autoBlocking) {
-                    PacketUtils.sendPacket(new C07PacketPlayerDigging(C07PacketPlayerDigging.Action.RELEASE_USE_ITEM, BlockPos.ORIGIN, EnumFacing.DOWN));
-                    autoBlocking = false;
-                }
-                break;
+                if (!autoBlocking) break;
+                PacketUtils.sendPacket(new C07PacketPlayerDigging(C07PacketPlayerDigging.Action.RELEASE_USE_ITEM, BlockPos.ORIGIN, EnumFacing.DOWN));
+                autoBlocking = false;
+            }
         }
     }
 
@@ -357,57 +285,51 @@ public class AuraModule extends Module {
             canAttack = true;
             return;
         }
-
         blockTimer.reset();
-        blockTicks = -1;
-
+        this.blockTicks = -1;
         if (ab.getValue() == AutoBlock.FAKE) {
             autoBlocking = false;
             canAttack = true;
             return;
         }
-
         if (ab.getValue() == AutoBlock.LEGIT) {
-            mc.gameSettings.keyBindUseItem.setPressed(false);
+            AuraModule.mc.gameSettings.keyBindUseItem.setPressed(false);
             autoBlocking = false;
             canAttack = true;
             return;
         }
-
         if (ab.getValue() == AutoBlock.HYPIXEL) {
-            if (hypixelBlocking) {
-                releaseBlock();
+            if (this.hypixelBlocking) {
+                this.releaseBlock();
             }
-            hypixelTick = 0;
+            this.hypixelTick = 0;
             autoBlocking = false;
             canAttack = true;
             return;
         }
-
         if (InventoryUtils.isHoldingSword() && ab.getValue() != AutoBlock.LEGIT) {
             PacketUtils.sendPacket(new C07PacketPlayerDigging(C07PacketPlayerDigging.Action.RELEASE_USE_ITEM, BlockPos.ORIGIN, EnumFacing.DOWN));
         }
-
         autoBlocking = false;
         canAttack = true;
     }
 
     private void attack() {
-        if (mc.thePlayer == null || mc.playerController == null || target == null || !canAttack)
+        if (AuraModule.mc.thePlayer == null || AuraModule.mc.playerController == null || target == null || !canAttack) {
             return;
-        if (!hitTimerDone()) return;
-
-        double dist = mc.thePlayer.getDistanceToEntity(target);
-
-        if (dist <= attackRange.getValue() && !useOnlyMouse.getValue()) {
-            if (rayCast.getValue() && !(RayCastUtils.rayCast(RotationManager.rotations, blockRange.getValue().floatValue()) != null
-                    && RayCastUtils.rayCast(RotationManager.rotations, blockRange.getValue().floatValue()).entityHit != null
-                    && RayCastUtils.rayCast(RotationManager.rotations, blockRange.getValue().floatValue()).entityHit == target))
+        }
+        if (!AuraModule.hitTimerDone()) {
+            return;
+        }
+        double dist = AuraModule.mc.thePlayer.getDistanceToEntity(target);
+        if (dist <= (Double)attackRange.getValue() && !useOnlyMouse.getValue().booleanValue()) {
+            if (rayCast.getValue().booleanValue() && (RayCastUtils.rayCast(RotationManager.rotations, ((Double)blockRange.getValue()).floatValue()) == null || RayCastUtils.rayCast((Vector2f)RotationManager.rotations, (double)((double)((Double)AuraModule.blockRange.getValue()).floatValue())).entityHit == null || RayCastUtils.rayCast((Vector2f)RotationManager.rotations, (double)((double)((Double)AuraModule.blockRange.getValue()).floatValue())).entityHit != target)) {
                 return;
-            mc.thePlayer.swingItem();
-            mc.playerController.attackEntity(mc.thePlayer, target);
+            }
+            AuraModule.mc.thePlayer.swingItem();
+            AuraModule.mc.playerController.attackEntity(AuraModule.mc.thePlayer, target);
             this.hitTicks = 0;
-        } else if (dist <= swingRange.getValue()) {
+        } else if (dist <= (Double)swingRange.getValue()) {
             mc.clickMouse();
             this.hitTicks = 0;
         }
@@ -419,84 +341,143 @@ public class AuraModule extends Module {
             returnVal = true;
             attackTimer.reset();
             lastAttackStamp = System.currentTimeMillis();
-            if (ab.getValue() == AutoBlock.LEGIT) {
-                delay = (long) (1000.0 / 5.0);
-            } else if (ab.getValue() == AutoBlock.HYPIXEL) {
-                delay = (long) (1000.0 / 8.0);
-            } else {
-                delay = (long) (1000.0 / getCPS());
-            }
+            delay = ab.getValue() == AutoBlock.LEGIT ? 200L : (ab.getValue() == AutoBlock.HYPIXEL ? 125L : (long)(1000.0 / AuraModule.getCPS()));
         }
         return returnVal;
     }
 
     private void resetCombatState() {
         if (autoBlocking) {
-            unblock();
+            this.unblock();
         } else {
             canAttack = true;
         }
         if (ab.getValue() == AutoBlock.HYPIXEL) {
-            boolean wasBlocking = hypixelBlocking;
-            hypixelBlocking = false;
-            hypixelTick = 0;
-            if (mc.thePlayer == null) return;
-            if (wasBlocking || mc.thePlayer.isUsingItem() || mc.thePlayer.isBlocking()) {
+            boolean wasBlocking = this.hypixelBlocking;
+            this.hypixelBlocking = false;
+            this.hypixelTick = 0;
+            if (AuraModule.mc.thePlayer == null) {
+                return;
+            }
+            if (wasBlocking || AuraModule.mc.thePlayer.isUsingItem() || AuraModule.mc.thePlayer.isBlocking()) {
                 PacketUtils.sendPacket(new C07PacketPlayerDigging(C07PacketPlayerDigging.Action.RELEASE_USE_ITEM, BlockPos.ORIGIN, EnumFacing.DOWN));
-                mc.thePlayer.stopUsingItem();
+                AuraModule.mc.thePlayer.stopUsingItem();
             }
         }
         autoBlocking = false;
-        hypixelTick = 0;
+        this.hypixelTick = 0;
         if (SlotManager.isActive()) {
             SlotManager.swapBack();
         }
         target = null;
-        lastTarget = null;
-        smoothedBodyPoint = null;
+        this.lastTarget = null;
+        this.smoothedBodyPoint = null;
         RotationLearnerManager.resetSmoothing();
-        delay = 0;
+        delay = 0L;
         blockTimer.reset();
-        blockTicks = -1;
+        this.blockTicks = -1;
         attackTimer.reset();
     }
 
     @Override
     public void onEnable() {
-        delay = (long) (1000.0 / getCPS());
-        lastAttackStamp = 0;
+        delay = (long)(1000.0 / AuraModule.getCPS());
+        lastAttackStamp = 0L;
         canAttack = true;
         autoBlocking = false;
-        hypixelBlocking = false;
-        hypixelTick = 0;
-        blockTicks = -1;
-        TargetManager.configure(Arrays.asList(targets.getValues()));
+        this.hypixelBlocking = false;
+        this.hypixelTick = 0;
+        this.blockTicks = -1;
         attackTimer.reset();
-        if (rotations.getValue() == Rotations.ML) {
-            if (!RotationLearnerManager.hasModelLoaded()) {
-                Yuri.INSTANCE.getNotificationHandler().pop(getLabel(), "Use .rot load <name> to load a rotation model!");
-            }
+        if (rotations.getValue() == Rotations.ML && !RotationLearnerManager.hasModelLoaded()) {
+            Yuri.INSTANCE.getNotificationHandler().pop(this.getLabel(), "Use .rot load <name> to load a rotation model!");
         }
         super.onEnable();
     }
 
     private static double getCPS() {
-        double minVal = min.getValue();
-        double maxVal = max.getValue();
-        if (maxVal <= 0) maxVal = 1.0;
-        if (minVal < 0) minVal = 0.0;
+        double minVal = (Double)min.getValue();
+        double maxVal = (Double)max.getValue();
+        if (maxVal <= 0.0) {
+            maxVal = 1.0;
+        }
+        if (minVal < 0.0) {
+            minVal = 0.0;
+        }
         if (minVal > maxVal) {
             double t = minVal;
             minVal = maxVal;
             maxVal = t;
         }
-        double cps = MathHelper.clamp_double(minVal + ((maxVal - minVal) * new SecureRandom().nextDouble()), minVal, maxVal);
+        double cps = MathHelper.clamp_double(minVal + (maxVal - minVal) * new SecureRandom().nextDouble(), minVal, maxVal);
         return Math.max(1.0, cps);
     }
 
     @Override
     public void onDisable() {
-        resetCombatState();
+        this.resetCombatState();
         super.onDisable();
     }
+
+    static {
+        autoBlocking = false;
+        canAttack = true;
+        rotationOverride = false;
+        attackTimer = new TimerUtils();
+        delay = 0L;
+        lastAttackStamp = 0L;
+        blockTimer = new TimerUtils();
+    }
+
+    public static enum AutoBlock {
+        FAKE("Fake"),
+        VANILLA("Vanilla"),
+        NCP("NCP"),
+        LEGIT("Legit"),
+        HYPIXEL("Hypixel"),
+        NONE("None");
+
+        public final String name;
+
+        private AutoBlock(String name) {
+            this.name = name;
+        }
+
+        public String toString() {
+            return this.name;
+        }
+    }
+
+    public static enum Rotations {
+        NORMAL("Normal"),
+        ML("ML"),
+        NONE("None");
+
+        public final String name;
+
+        private Rotations(String name) {
+            this.name = name;
+        }
+
+        public String toString() {
+            return this.name;
+        }
+    }
+
+    public static enum MoveFix {
+        NONE("None"),
+        STRICT("Strict"),
+        SILENT("Silent");
+
+        public final String name;
+
+        private MoveFix(String name) {
+            this.name = name;
+        }
+
+        public String toString() {
+            return this.name;
+        }
+    }
 }
+

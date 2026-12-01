@@ -107,7 +107,7 @@ public class BlockModelRenderer
             {
                 BlockPos blockpos = p_renderModelSmooth_4_.offset(enumfacing);
 
-                if (!p_renderModelSmooth_6_ || block.shouldSideBeRendered(p_renderModelSmooth_1_, blockpos, enumfacing))
+                if (!p_renderModelSmooth_6_ || ddlc.yuri.modules.impl.render.XrayModule.side(block, p_renderModelSmooth_1_, blockpos, enumfacing, block.shouldSideBeRendered(p_renderModelSmooth_1_, blockpos, enumfacing)))
                 {
                     list = BlockModelCustomizer.getRenderQuads(list, p_renderModelSmooth_1_, p_renderModelSmooth_3_, p_renderModelSmooth_4_, enumfacing, enumworldblocklayer, 0L, renderenv);
                     this.renderQuadsSmooth(p_renderModelSmooth_1_, p_renderModelSmooth_3_, p_renderModelSmooth_4_, p_renderModelSmooth_5_, list, renderenv);
@@ -149,7 +149,7 @@ public class BlockModelRenderer
             {
                 BlockPos blockpos = p_renderModelFlat_4_.offset(enumfacing);
 
-                if (!p_renderModelFlat_6_ || block.shouldSideBeRendered(p_renderModelFlat_1_, blockpos, enumfacing))
+                if (!p_renderModelFlat_6_ || ddlc.yuri.modules.impl.render.XrayModule.side(block, p_renderModelFlat_1_, blockpos, enumfacing, block.shouldSideBeRendered(p_renderModelFlat_1_, blockpos, enumfacing)))
                 {
                     int i = block.getMixedBrightnessForBlock(p_renderModelFlat_1_, blockpos);
                     list = BlockModelCustomizer.getRenderQuads(list, p_renderModelFlat_1_, p_renderModelFlat_3_, p_renderModelFlat_4_, enumfacing, enumworldblocklayer, 0L, renderenv);

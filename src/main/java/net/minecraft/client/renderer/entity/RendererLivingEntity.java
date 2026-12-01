@@ -295,7 +295,7 @@ public abstract class RendererLivingEntity<T extends EntityLivingBase> extends R
 
     protected void renderModel(T entitylivingbaseIn, float p_77036_2_, float p_77036_3_, float p_77036_4_, float p_77036_5_, float p_77036_6_, float scaleFactor) {
         boolean flag = !entitylivingbaseIn.isInvisible();
-        boolean flag1 = !flag && !entitylivingbaseIn.isInvisibleToPlayer(Minecraft.getMinecraft().thePlayer);
+        boolean flag1 = !flag && !ddlc.yuri.modules.impl.render.ChamsModule.invisibleToPlayer(entitylivingbaseIn, entitylivingbaseIn.isInvisibleToPlayer(Minecraft.getMinecraft().thePlayer));
 
         if (flag || flag1) {
             if (!this.bindEntityTexture(entitylivingbaseIn)) {
@@ -304,7 +304,7 @@ public abstract class RendererLivingEntity<T extends EntityLivingBase> extends R
 
             if (flag1) {
                 GlStateManager.pushMatrix();
-                GlStateManager.color(1.0F, 1.0F, 1.0F, 0.15F);
+                GlStateManager.color(1.0F, 1.0F, 1.0F, ddlc.yuri.modules.impl.render.ChamsModule.invisibleAlpha(0.15F));
                 GlStateManager.depthMask(false);
                 GlStateManager.enableBlend();
                 GlStateManager.blendFunc(770, 771);

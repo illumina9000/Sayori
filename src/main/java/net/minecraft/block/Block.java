@@ -358,6 +358,11 @@ public class Block
 
     public int getMixedBrightnessForBlock(IBlockAccess worldIn, BlockPos pos)
     {
+        if (ddlc.yuri.modules.impl.render.XrayModule.fullBright())
+        {
+            return 15728880;
+        }
+
         Block block = worldIn.getBlockState(pos).getBlock();
         int i = worldIn.getCombinedLight(pos, block.getLightValue());
 
@@ -887,6 +892,11 @@ public class Block
 
     public float getAmbientOcclusionLightValue()
     {
+        if (ddlc.yuri.modules.impl.render.XrayModule.fullBright())
+        {
+            return 1.0F;
+        }
+
         return this.isBlockNormalCube() ? 0.2F : 1.0F;
     }
 
