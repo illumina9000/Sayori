@@ -14,7 +14,6 @@
 
 | Category                | Details                                                                 |
 |------------------------|-------------------------------------------------------------------------|
-| Full Anticheat Support | Bypasses Watchdog, Polar, Grim and more!                                |
 | Interface              | Minimal, and clean UI with a consistent and simple design!              |
 | Open Source            | This means no viruses are included!                                     |
 
