@@ -33,33 +33,22 @@
 
 ---
 
-## How to Build
+## Download & Play (Windows)
 
-**Requirements**
+1. Go to the [latest release](https://github.com/illumina9000/Sayori/releases/latest) and download **Sayori-windows.zip**.
+2. Extract the zip anywhere.
+3. Double-click **launch.bat**.
 
-- Java JDK 1.8 or higher
-- IDE of your preference (IntelliJ IDEA recommended)
-- Git
+Java is bundled, so there is nothing else to install. Log in to your account from the in-game Account Manager.
 
-**Steps**
+<details>
+<summary>Building from source (developers)</summary>
 
-```bash
-git clone https://github.com/illumina9000/Sayori.git
-cd Sayori
-```
-
-1. Open the project in your IDE.
-2. Make a `run` directory.
-3. Create a new Run Configuration:
-   - Type: Application
-   - Main Class: `Start`
-   - Use classpath of module: `Yuri.main`
-   - Make sure the working directory ends in `\run` or `/run`.
-4. Run the client.
-
-To build the distributable jar, run `./gradlew shadowJar`.
+Requires Java JDK 8+ and Git. Open the project in IntelliJ IDEA, make a `run` folder, and create an Application run configuration with main class `Start`, module `Yuri.main`, and working directory `run`. Build the jar with `./gradlew shadowJar`.
 
 The Sayori branding images in `src/main/resources/assets/minecraft/yuri/gui` are generated from `art/` by `tools/SayoriAssets.java` (usage is in the file header).
+
+</details>
 
 ---
 
